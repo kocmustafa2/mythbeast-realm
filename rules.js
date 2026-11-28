@@ -645,9 +645,8 @@ const awOk=(k,c)=>!c||!(k==='lowr'&&(c.r>1||c.ex||c.ez||c.prl&&BY[c.of]&&BY[c.of
 const twDone=(st,el)=>Math.max(0,Math.min(TOWER.floors,Math.floor(+((st.tw||{})[el])||0)));
 const twLeft=(st,now)=>{const d=dayKey(now);return st.twd&&st.twd.day===d?Math.max(0,TOWER.daily-st.twd.n):TOWER.daily};
 
-function act(st,a,p,ctx){p=p||{};const rng=ctx.rng,now=ctx.now;normalize(st,ctx);
-  switch(a){
-  case 'pack':{const set=tutOn(st)?1:(SETS.includes(p.set)?p.set:1);
+// tek paket açma (act 'pack' ve toplu açma kullanır; normalize her pakette tekrar çalışmasın diye ayrı)
+function openOne(st,p,rng,now){const set=tutOn(st)?1:(SETS.includes(p.set)?p.set:1);
     const pc=packCost(set);if(st.free>0)st.free--;else if(st.gold>=pc)st.gold-=pc;else throw uerr('Yeterli altının yok.');
     const pityBefore=st.pity,r=rollPack(st.pity,set,rng);st.pity=r.pity;const out=tutRig(st,r.out);
     if(set===3&&rng()<PRL_PACK){let k=0;out.forEach((c,j)=>{if(c.r>=out[k].r)k=j});const P0=prlOf(out[k]);if(P0)out[k]=P0}
@@ -657,10 +656,13 @@ function act(st,a,p,ctx){p=p||{};const rng=ctx.rng,now=ctx.now;normalize(st,ctx)
     res.sort((x,y)=>BY[x.id].r-BY[y.id].r||(x.isNew-y.isNew));   // en nadir en sona
     const from={lvl:st.lvl,xp:st.xp},ups=addXp(st,xpGain);st.opened++;
     return{res,xp:{from,gain:xpGain,ups},pityHit:pityBefore+1>=PACK.pity}}
+function act(st,a,p,ctx){p=p||{};const rng=ctx.rng,now=ctx.now;normalize(st,ctx);
+  switch(a){
+  case 'pack':return openOne(st,p,rng,now);
   // toplu açma: 20. seviye ve üstü; 5/10/20 paket tek istekte, altın biterse açılabildiği kadar
   case 'pack_multi':{const n=[5,10,20].includes(+p.n)?+p.n:0;if(!n)throw uerr('Geçersiz adet.');if((st.lvl||1)<MULTI_LVL)throw uerr(MULTI_LVL+'. seviyede açılır.');if(tutOn(st))throw uerr('Önce öğreticiyi bitir.');
-    const set=SETS.includes(p.set)?p.set:1,all=[],ups=[];let k=0,xp=0,pity=false;const from={lvl:st.lvl,xp:st.xp};
-    for(;k<n;k++){if(!(st.free>0||st.gold>=packCost(set)))break;const r=act(st,'pack',{set},ctx);all.push(...r.res);xp+=r.xp.gain;ups.push(...(r.xp.ups||[]));if(r.pityHit)pity=true}
+    const set=SETS.includes(p.set)?p.set:1,all=[];let k=0,xp=0,ups=0,pity=false;const from={lvl:st.lvl,xp:st.xp};
+    for(;k<n;k++){if(!(st.free>0||st.gold>=packCost(set)))break;const r=openOne(st,{set},rng,now);all.push(...r.res);xp+=r.xp.gain;ups+=(+r.xp.ups||0);if(r.pityHit)pity=true}
     if(!k)throw uerr('Yeterli altının yok.');return{res:all,n:k,xp:{from,gain:xp,ups},pityHit:pity}}
   case 'chest':{if(!(st.chests>0))throw uerr('Açılacak sandığın yok.');st.chests--;const lg=lgOf(st.trophy||0),g=CHEST.gold(lg),d=CHEST.dust(lg);
     let c=drawCard(roll(CHEST.card,rng),1,rng);if(c.stage>0&&rng()>STAGE_W[c.stage])c=drawCard(0,1,rng);
