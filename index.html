@@ -1387,6 +1387,11 @@ body.nui .frp{animation:popin .25s ease}
 .merit{flex:1;display:flex;align-items:center;gap:10px;min-width:0}.merit .ssi,.merit .ksw{width:38px;height:38px;flex:none}.merit b{display:block;font-size:14px}.merit small{font-size:11px;color:#ffffffa8}
 .merrow .btn.sm{display:inline-flex;align-items:center;gap:4px;padding:7px 12px;font-size:13px;white-space:nowrap}.merrow .btn.sm img{width:16px;height:16px}
 .mergold{display:block;text-align:center;color:#ffffffb0;margin-top:2px}
+.pkmulti{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 2px}
+.pkm{display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 0!important;margin:0!important}
+.pkm b{font-size:17px;line-height:1.1}.pkm small{display:flex;align-items:center;gap:3px;font-size:11.5px;color:#ffe08a;font-weight:700}.pkm small img{width:14px;height:14px}
+.pkmlock{text-align:center;font-size:12px;color:#ffffff90;margin:8px 0 0}
+.qog{max-height:60dvh;overflow-y:auto}
 </style>
 </head>
 <body>
@@ -1415,7 +1420,7 @@ body.nui .frp{animation:popin .25s ease}
 <div id="title"><div class="tbg"></div><div class="tlogo"><img class="tlimg" src="img/logo.webp" alt="Mythbeast Realm"><span class="t3">Seri 1 · Elementler</span></div>
 <button class="sndb tsnd" id="tsnd" aria-label="Ses"></button><div class="tbtm"><button class="tgo" id="tgo" aria-label="Oyna"><img src="img/btn_play.webp" alt="Oyna"></button><p class="tinfo" id="tinfo"></p></div></div>
 
-<script src="rules.js?v=32"></script>
+<script src="rules.js?v=33"></script>
 <script>
 {
 // Ortak kurallar (rules.js): kart verisi ve ekonomi. Oyun ve sunucu aynı dosyayı kullanır.
@@ -1722,6 +1727,7 @@ function renderPack(){
   $('#main').innerHTML=`<div class="psets">${[1,2,3].map(n=>`<button class="chip${packSet===n?' on':''}" data-ps="${n}"${tutOn()&&n>1?' disabled':''}>Seri ${n}${n===3?' · Yeni':''}</button>`).join('')}</div><h2>${packSet===3?'Seri 3 · Yeni Çizgiler':packSet===2?'Seri 2 · Metal ve Zehir':'Seri 1 · Elementler'}</h2><p class="sub">Her pakette 5 kart. ${packSet===3?'Seri 3 paketinden yeni çizgiler ve 8 yeni Efsanevi çıkar. Çok nadiren <b>✨ Parlak</b> kart da çıkabilir (asıl kaynak kuleler).':packSet===2?'Seri 2 paketinden sadece Metal ve Zehir kartları çıkar.':'Evrimli kartlar çok nadir çıkar, onları kopya toplayarak evrimleştir.'}</p>
   <div class="packzone"><div class="pk" id="pk">${packArt()}</div></div>
   <button class="btn" id="buy" ${can?'':'disabled'}>${S.free>0?`Ücretsiz paket aç (${S.free})`:`Paket aç · ${MR.packCost(packSet)} altın`}</button>
+  ${!tutOn()&&(S.lvl||1)>=MR.MULTI_LVL?`<div class="pkmulti">${[5,10,20].map(n=>{const c=Math.max(0,n-(S.free||0))*MR.packCost(packSet),ok=(S.free||0)+Math.floor((S.gold||0)/MR.packCost(packSet))>=1;return `<button class="btn alt pkm" data-pm="${n}"${ok?'':' disabled'}><b>×${n}</b><small>${c?`<img src="img/ic/gold.webp" alt="">${c.toLocaleString('tr')}`:'Ücretsiz'}</small></button>`}).join('')}</div>`:(!tutOn()?`<p class="pkmlock">🔒 ${MR.MULTI_LVL}. seviyede ×5, ×10 ve ×20 paket açma açılır</p>`:'')}
   ${!can?'<p class="free">Altının bitti. Arenada savaşarak altın kazan.</p>':''}
   ${NUI()?packTiles()+pzCard():''}<div class="pkx" data-open="${NUI()?(window.__pko||''):'all'}">${loginBox()}${dqBox()}${giftBox()}</div>
   ${false?'':`<div class="fp pity${left<=5?' hot':''}"><img class="pmed" src="img/ic/legmed.webp" alt=""><div class="pti"><b>Efsanevi garantisi</b><small>${left===1?'Bir sonraki pakette kesin Efsanevi!':`En geç <em>${left}</em> paket içinde`}</small><div class="bar"><i style="width:${S.pity/(PACK.pity-1)*100}%"></i></div></div></div>`}
@@ -1730,11 +1736,13 @@ function renderPack(){
   document.querySelectorAll('[data-ps]').forEach(b=>b.onclick=()=>{S.pset=+b.dataset.ps;save();renderPack()});
   const go=()=>{if(S.free>0||S.gold>=MR.packCost(packSet))openPack()};
   $('#buy').onclick=go;$('#pk').onclick=go;
+  document.querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>quickOpen(0,+b.dataset.pm));
 }
 // HIZLI AÇ: animasyonsuz; tek paket ya da elindeki tüm ücretsiz paketler (en fazla 20), sonuçlar tek ızgarada
-async function quickOpen(all){if(window.__pkBusy)return;window.__pkBusy=1;const got=[];let n=0,err=null,xp=0;
+async function quickOpen(all,multi){if(window.__pkBusy)return;window.__pkBusy=1;const got=[];let n=0,err=null,xp=0;
   const ov=$('#ov');ov.className='ov on';ov.innerHTML='<div class="fp setp frp"><p class="frem" id="qop">Paket açılıyor...</p></div>';
-  try{const max=all?Math.min(20,S.free):1;
+  try{if(multi){const q=$('#qop');if(q)q.textContent=`${multi} paket açılıyor...`;const r=await act('pack_multi',{n:multi,set:packSet});n=r.n;r.res.forEach(x=>got.push({c:BY[x.id],isNew:x.isNew,sh:x.sh,newSh:x.newSh}));const lu=(r.xp&&r.xp.ups||[]).length;if(lu)setTimeout(()=>toast(`Seviye atladın! ${S.lvl}. seviye`),600);if(n<multi)err=`Altının ${n} pakete yetti.`}
+    const max=multi?0:all?Math.min(20,S.free):1;
     for(let i=0;i<max;i++){if(!(S.free>0||S.gold>=MR.packCost(packSet)))break;
       const r=await act('pack',{set:packSet});n++;xp+=r.xp||0;r.res.forEach(x=>got.push({c:BY[x.id],isNew:x.isNew,sh:x.sh,newSh:x.newSh}));
       const q=$('#qop');if(q)q.textContent=`${n} paket açıldı...`}}
@@ -3099,7 +3107,7 @@ document.addEventListener('pointerdown',e=>{if(e.target.closest('.btn,.tgo,nav b
 // dosyaları telefonda saklayan servis: içeriği değişen bir görsel/ses olursa ASSET_V artırılır
 // SÜRÜM KONTROLÜ: yeni sürüm yayınlanınca APP_V ve version.txt birlikte artırılır.
 // İnternet varken oyun arada bir version.txt'ye bakar; farklıysa üstte 'Yeni sürüm hazır · Yenile' çıkar (savaş sırasında beklenir).
-const APP_V='2026.11.28-23';
+const APP_V='2026.11.28-24';
 function verCheck(){if(window.claude||!navigator.onLine)return;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=(t||'').trim();if(/^[\w.-]{3,40}$/.test(t)&&t!==APP_V){window.__upd=t;updShow()}}).catch(()=>{})}
 function updShow(){if(!window.__upd||document.getElementById('updb'))return;if(B&&!B.over){window.__updLater=1;return}

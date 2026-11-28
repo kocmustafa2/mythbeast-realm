@@ -30,6 +30,7 @@ const FX={
 };
 const round10=x=>Math.max(10,Math.round(x/10)*10);
 const atkDmg=(r,i,fx)=>Math.max(10,round5(ATK[i][r]-(fx?FX[fx].cost:0)));
+const MULTI_LVL=20;   // toplu paket açma seviyesi
 const PACK={cost:100,costs:{1:100,2:200,3:400},pity:60,
   slots:[[85,13,2,0],[85,13,2,0],[85,13,2,0],[0,82.4,17,0.6],[0,66.5,32,1.5]]};  // her slot: Yaygın/Nadir/Destansı/Efsanevi %
 const packCost=set=>(PACK.costs&&PACK.costs[set])||PACK.cost;   // Seri 2 paketi 200, Seri 3 paketi 400 altın
@@ -656,6 +657,11 @@ function act(st,a,p,ctx){p=p||{};const rng=ctx.rng,now=ctx.now;normalize(st,ctx)
     res.sort((x,y)=>BY[x.id].r-BY[y.id].r||(x.isNew-y.isNew));   // en nadir en sona
     const from={lvl:st.lvl,xp:st.xp},ups=addXp(st,xpGain);st.opened++;
     return{res,xp:{from,gain:xpGain,ups},pityHit:pityBefore+1>=PACK.pity}}
+  // toplu açma: 20. seviye ve üstü; 5/10/20 paket tek istekte, altın biterse açılabildiği kadar
+  case 'pack_multi':{const n=[5,10,20].includes(+p.n)?+p.n:0;if(!n)throw uerr('Geçersiz adet.');if((st.lvl||1)<MULTI_LVL)throw uerr(MULTI_LVL+'. seviyede açılır.');if(tutOn(st))throw uerr('Önce öğreticiyi bitir.');
+    const set=SETS.includes(p.set)?p.set:1,all=[],ups=[];let k=0,xp=0,pity=false;const from={lvl:st.lvl,xp:st.xp};
+    for(;k<n;k++){if(!(st.free>0||st.gold>=packCost(set)))break;const r=act(st,'pack',{set},ctx);all.push(...r.res);xp+=r.xp.gain;ups.push(...(r.xp.ups||[]));if(r.pityHit)pity=true}
+    if(!k)throw uerr('Yeterli altının yok.');return{res:all,n:k,xp:{from,gain:xp,ups},pityHit:pity}}
   case 'chest':{if(!(st.chests>0))throw uerr('Açılacak sandığın yok.');st.chests--;const lg=lgOf(st.trophy||0),g=CHEST.gold(lg),d=CHEST.dust(lg);
     let c=drawCard(roll(CHEST.card,rng),1,rng);if(c.stage>0&&rng()>STAGE_W[c.stage])c=drawCard(0,1,rng);
     const isNew=!own(st,c.id);st.owned[c.id]=own(st,c.id)+1;noteRare(st,c,now);const s=shinyRoll(st,c,rng),pk=rng()<CHEST.pack;
@@ -797,7 +803,7 @@ function achSync(st,x){const have=new Set(st.ach||[]),nw=[];
   if(nw.length)st.ach=[...have];return nw}
 
 const MR={ELS,round5,round10,RAR,TYPE_HP,TYPE_RET,DMG,ATK,FXV,FX,atkDmg,PACK,packCost,XP,ECON,RAW,E1,E2,CARDS,BY,rootOf,N,pad,setOf,setCards,cno,setN,
-  EXA,EXCOST,EXD,EXC,exOf,FLD,fldOf,MER,merPrice,DRAFT,drSup,EV,evOf,evState,PZ,dayKey,AWR,arenaRule,awOk,KW,KWL,kwOf,kwRoot,CB,cbWeek,cbEnds,cbBoss,cbHp,cbLeft,cbStage,EZA,EZDR,EZC,POOL,POOLS,EVO_NEED,STAGE_W,cw,SHINY,LEAGUES,lgOf,TROPHY,STREAK,strkB,CHEST,GIFT,DQP,DQB,srnd,SUPK,
+  EXA,EXCOST,EXD,EXC,exOf,FLD,fldOf,MER,merPrice,MULTI_LVL,DRAFT,drSup,EV,evOf,evState,PZ,dayKey,AWR,arenaRule,awOk,KW,KWL,kwOf,kwRoot,CB,cbWeek,cbEnds,cbBoss,cbHp,cbLeft,cbStage,EZA,EZDR,EZC,POOL,POOLS,EVO_NEED,STAGE_W,cw,SHINY,LEAGUES,lgOf,TROPHY,STREAK,strkB,CHEST,GIFT,DQP,DQB,srnd,SUPK,
   ADV_CH,ADV_RULE,ADV_N,ADV_P,advStage,advStageX,advEX,TUT,fresh,
   PRL,PRL_OFF,PRL_MUL,PRL_PACK,SETS,prlOf,givePrl,ECON_KEYS,CLIENT_KEYS,BATTLE_MIN_MS,BATTLE_PER_HOUR,own,tutOn,roll,drawCard,rollPack,copies,canEvo,canAwaken,giveSup,rndSup,addXp,
   giftTick,dayKey,dqList,dqInc,normalize,mergeClient,act,pubStats,avatarOf,ACH,ACH_RW,achList,achSync,achUnclaimed,
