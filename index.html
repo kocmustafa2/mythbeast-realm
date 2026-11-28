@@ -1343,7 +1343,7 @@ body.nui .frp{animation:popin .25s ease}
 .drrec{display:flex;flex-direction:column;align-items:center;gap:6px;margin:6px 0}.drw{display:flex;gap:4px}.drw i{width:24px;height:24px;border-radius:50%;border:1.5px solid #ffd27a66;display:grid;place-items:center;font-style:normal;color:#1a1020;font-size:13px}.drw i.on{background:radial-gradient(#ffe9a8,#ffb830);border-color:#ffd27a;box-shadow:0 0 8px #ffb83088}
 .drl{display:flex;gap:4px}.drl img{width:20px;height:20px}.drl img.lost{filter:grayscale(1) brightness(.4)}
 .drrw{justify-content:center}
-.ptiles.p2{grid-template-columns:1fr 1fr;margin-top:8px}
+.ptiles.p2{grid-template-columns:1fr 1fr 1fr;margin-top:8px}
 .ptile.ev{border-color:color-mix(in srgb,var(--ec) 60%,transparent)}
 .evhero{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;background:color-mix(in srgb,var(--ac) 20%,#0e1324);margin-bottom:8px}.evhero img{width:52px;height:52px;animation:coic 3s ease-in-out infinite}.evhero b{display:block;font-size:17px;color:#fff}.evhero small{color:#ffffffb0}
 .evd{font-size:12.5px;color:#ffffffb8;line-height:1.4;margin:0 0 8px}
@@ -1378,6 +1378,15 @@ body.nui .frp{animation:popin .25s ease}
 .endb .pzh{margin:6px auto 4px;max-width:92%;padding:8px 10px;border-radius:10px;background:#ffd76a1f;border:1px solid #ffd76a66;font:600 13px/1.35 Rubik,sans-serif!important;color:#ffeab0;text-shadow:none;-webkit-text-stroke:0}
 /* savaş sonu paneli her zaman en üstte (+10 çerçeveleri 3B katmanda kalıyordu) */
 .endb{z-index:15!important;transform:translateZ(80px)}
+.mergrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 10px}
+.merel{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0 5px;border-radius:12px;border:1.5px solid #ffffff22;background:#ffffff0a;color:#fff;font-family:inherit}
+.merel .ssi{width:30px;height:30px}.merel small{font-size:11px;font-weight:700;color:#ffffffc0}
+.merel.on{border-color:var(--ec);background:color-mix(in srgb,var(--ec) 22%,transparent);box-shadow:0 0 12px color-mix(in srgb,var(--ec) 50%,transparent)}
+.merrow{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:#ffffff0d;margin-bottom:8px}
+.merrow.ks{border:1px dashed #ffd76a66}
+.merit{flex:1;display:flex;align-items:center;gap:10px;min-width:0}.merit .ssi,.merit .ksw{width:38px;height:38px;flex:none}.merit b{display:block;font-size:14px}.merit small{font-size:11px;color:#ffffffa8}
+.merrow .btn.sm{display:inline-flex;align-items:center;gap:4px;padding:7px 12px;font-size:13px;white-space:nowrap}.merrow .btn.sm img{width:16px;height:16px}
+.mergold{display:block;text-align:center;color:#ffffffb0;margin-top:2px}
 </style>
 </head>
 <body>
@@ -1406,7 +1415,7 @@ body.nui .frp{animation:popin .25s ease}
 <div id="title"><div class="tbg"></div><div class="tlogo"><img class="tlimg" src="img/logo.webp" alt="Mythbeast Realm"><span class="t3">Seri 1 · Elementler</span></div>
 <button class="sndb tsnd" id="tsnd" aria-label="Ses"></button><div class="tbtm"><button class="tgo" id="tgo" aria-label="Oyna"><img src="img/btn_play.webp" alt="Oyna"></button><p class="tinfo" id="tinfo"></p></div></div>
 
-<script src="rules.js?v=31"></script>
+<script src="rules.js?v=32"></script>
 <script>
 {
 // Ortak kurallar (rules.js): kart verisi ve ekonomi. Oyun ve sunucu aynı dosyayı kullanır.
@@ -1717,7 +1726,7 @@ function renderPack(){
   ${NUI()?packTiles()+pzCard():''}<div class="pkx" data-open="${NUI()?(window.__pko||''):'all'}">${loginBox()}${dqBox()}${giftBox()}</div>
   ${false?'':`<div class="fp pity${left<=5?' hot':''}"><img class="pmed" src="img/ic/legmed.webp" alt=""><div class="pti"><b>Efsanevi garantisi</b><small>${left===1?'Bir sonraki pakette kesin Efsanevi!':`En geç <em>${left}</em> paket içinde`}</small><div class="bar"><i style="width:${S.pity/(PACK.pity-1)*100}%"></i></div></div></div>`}
   ${rareStrip()}`;
-  bindGift();bindDq();bindLogin();navDot();{const pb=$('#pzbtn');if(pb)pb.onclick=startPuzzle;const eb=$('#evbtn');if(eb)eb.onclick=openEvent}document.querySelectorAll('.ptile[data-pko]').forEach(b=>b.onclick=()=>{window.__pko=window.__pko===b.dataset.pko?'':b.dataset.pko;const x=$('.pkx');if(x)x.dataset.open=window.__pko;document.querySelectorAll('.ptile').forEach(t=>t.classList.toggle('on',t.dataset.pko===window.__pko))});document.querySelectorAll('.rit').forEach(e=>e.onclick=()=>showCard(BY[e.dataset.id],true));
+  bindGift();bindDq();bindLogin();navDot();{const pb=$('#pzbtn');if(pb)pb.onclick=startPuzzle;const eb=$('#evbtn');if(eb)eb.onclick=openEvent;const mb=$('#merbtn');if(mb)mb.onclick=openMerchant}document.querySelectorAll('.ptile[data-pko]').forEach(b=>b.onclick=()=>{window.__pko=window.__pko===b.dataset.pko?'':b.dataset.pko;const x=$('.pkx');if(x)x.dataset.open=window.__pko;document.querySelectorAll('.ptile').forEach(t=>t.classList.toggle('on',t.dataset.pko===window.__pko))});document.querySelectorAll('.rit').forEach(e=>e.onclick=()=>showCard(BY[e.dataset.id],true));
   document.querySelectorAll('[data-ps]').forEach(b=>b.onclick=()=>{S.pset=+b.dataset.ps;save();renderPack()});
   const go=()=>{if(S.free>0||S.gold>=MR.packCost(packSet))openPack()};
   $('#buy').onclick=go;$('#pk').onclick=go;
@@ -2121,9 +2130,28 @@ function pzHint(){const P=B.pz,o=P.sol[0];if(!o)return '';const [sp,ai,di]=o,A=P
 function pzEnd(){const r=B.pzR;return `<div class="endb ${B.win?'w':'l'}"><div class="ent">${B.win?'Bulmaca çözüldü!':'Olmadı'}</div><small class="ewhy">${B.win?(r?`+${r.g} altın · ${r.sk} günlük seri${r.free?` · +${r.free} paket`:''}`:'Bugünün ödülünü zaten aldın'):`Rakibin ${B.pz.L} canını tek hamlede alamadın.`}</small>${B.win?'':pzHint()}${B.win?'':'<button class="btn" id="pzre">Tekrar dene</button>'}<button class="btn alt" id="pzout">Çık</button></div>`}
 function pzCard(){if(!uniq())return '';const E=MR.evOf(Date.now()),v=S.ev&&S.ev.id===E.id?S.ev:null,ec=v?v.c.filter(Boolean).length:0,rdy=!!(E.on&&v&&(EVG().some((G,k)=>!v.c[k]&&v.p[k]>=G.n)||(!v.all&&v.c.every(Boolean))));
   return `<div class="ptiles p2"><button class="ptile${pzDone()?'':' rdy'}" id="pzbtn"><img src="img/ic/star.webp" alt=""><span><b>Günlük bulmaca</b><small>${pzDone()?'Çözüldü ✓':`Seri: ${S.pz&&S.pz.day===MR.dayKey(Date.now()-864e5)?S.pz.sk:0} gün`}</small></span>${pzDone()?'':'<i></i>'}</button>
-   <button class="ptile ev${rdy?' rdy':''}" id="evbtn" style="--ec:${AUC[E.el]}"><img src="img/ic/${E.el}.webp" alt=""><span><b>${E.on?E.n:'Etkinlik'}</b><small>${E.on?`${ec}/3 görev · ${snLeft(E.end-Date.now())}`:`${snLeft(E.next-Date.now())} sonra`}</small></span>${rdy?'<i></i>':''}</button></div>`}
+   <button class="ptile ev${rdy?' rdy':''}" id="evbtn" style="--ec:${AUC[E.el]}"><img src="img/ic/${E.el}.webp" alt=""><span><b>${E.on?E.n:'Etkinlik'}</b><small>${E.on?`${ec}/3 · ${snLeft(E.end-Date.now())}`:`${snLeft(E.next-Date.now())} sonra`}</small></span>${rdy?'<i></i>':''}</button>
+   <button class="ptile mer" id="merbtn"><img src="img/ic/ss_earth.webp" alt=""><span><b>Tüccar</b><small>${merLeft()} paket kaldı</small></span></button></div>`}
 const EVG=()=>MR.EV.goals,evT=(G,el)=>G.t==='hit'?`${MR.T_N[el]} yaratıklarınla ${G.n} vuruş yap`:G.t==='win'?`${G.n} savaş kazan (dostluk hariç)`:`${G.n} rakip yaratık yen`;
 const evRw=(rw,el)=>`${rw.g?`<span><img src="img/ic/gold.webp" alt="">${rw.g}</span>`:''}${rw.free?`<span><img src="img/ic/pack.webp" alt="">+${rw.free}</span>`:''}${rw.ss?`<span>${gem(el)}+${rw.ss}</span>`:''}${rw.ks?`<span>${gem(el,'ks')}+${rw.ks}</span>`:''}`;
+// RUH TAŞI TÜCCARI
+const merSt=()=>{const d=MR.dayKey(Date.now());return S.mer&&S.mer.day===d?S.mer:{n:0,k:0}};
+const merLeft=()=>MR.MER.daily-merSt().n;
+let merEl=null;
+function openMerchant(){const ov=$('#ov'),M=MR.MER,m=merSt(),left=M.daily-m.n,pr=MR.merPrice(m.n),gold=S.gold||0;ov.className='ov on';merEl=merEl||ELS[0];
+  const close=()=>{ov.className='ov';ov.innerHTML='';render()};
+  ov.innerHTML=`<div class="fp advi merp"><div class="sth"><b>Ruh Taşı Tüccarı</b><button class="stx" id="merx">✕</button></div>
+   <p class="evd">Altınını kart yükseltmede kullanılan taşlara çevir. Her alımda fiyat artar; tüccar her gün yenilenir.</p>
+   <div class="mergrid">${ELS.map(e=>`<button class="merel${e===merEl?' on':''}" data-el="${e}" style="--ec:${AUC[e]}">${gem(e)}<small>${(S.ss||{})[e]||0}</small></button>`).join('')}</div>
+   <div class="merrow"><div class="merit">${gem(merEl)}<div><b>${M.pack} ${MR.T_N[merEl]} ruh taşı</b><small>Bugün ${left}/${M.daily} paket kaldı${left?` · sonraki fiyat ${MR.merPrice(m.n+1).toLocaleString('tr')}`:''}</small></div></div>
+    <button class="btn sm" id="merbuy"${!left||gold<pr?' disabled':''}><img src="img/ic/gold.webp" alt="">${left?pr.toLocaleString('tr'):'Bitti'}</button></div>
+   <div class="merrow ks"><div class="merit">${gem(merEl,'ks')}<div><b>1 ${MR.T_N[merEl]} kadim taşı</b><small>Efsanevi ve Kadim kartlar için · günde ${M.ks.daily}</small></div></div>
+    <button class="btn sm" id="merks"${m.k>=M.ks.daily||gold<M.ks.g?' disabled':''}><img src="img/ic/gold.webp" alt="">${m.k>=M.ks.daily?'Alındı':M.ks.g.toLocaleString('tr')}</button></div>
+   <small class="mergold">Altının: <b>${gold.toLocaleString('tr')}</b></small></div>`;
+  ov.querySelector('#merx').onclick=close;
+  ov.querySelectorAll('.merel').forEach(b=>b.onclick=()=>{merEl=b.dataset.el;openMerchant()});
+  const buy=async k=>{try{const r=await act('mer_buy',{el:merEl,k:k?1:undefined});renderTop();buzz();toast(k?`+1 ${MR.T_N[merEl]} kadim taşı`:`+${r.ss} ${MR.T_N[merEl]} ruh taşı`)}catch(e){toast(e.message)}openMerchant()};
+  const b1=ov.querySelector('#merbuy');if(b1)b1.onclick=()=>{b1.disabled=true;buy(0)};const b2=ov.querySelector('#merks');if(b2)b2.onclick=()=>{b2.disabled=true;buy(1)}}
 function openEvent(){const ov=$('#ov'),E=MR.evOf(Date.now()),v=S.ev&&S.ev.id===E.id?S.ev:{p:[0,0,0],c:[0,0,0],all:0};ov.className='ov on';
   const close=()=>{ov.className='ov';ov.innerHTML='';render()};
   ov.innerHTML=`<div class="fp advi evp" style="--ac:${AUC[E.el]}"><div class="sth"><b>${E.on?E.n:'Haftalık etkinlik'}</b><button class="stx" id="evx">✕</button></div>
@@ -3071,7 +3099,7 @@ document.addEventListener('pointerdown',e=>{if(e.target.closest('.btn,.tgo,nav b
 // dosyaları telefonda saklayan servis: içeriği değişen bir görsel/ses olursa ASSET_V artırılır
 // SÜRÜM KONTROLÜ: yeni sürüm yayınlanınca APP_V ve version.txt birlikte artırılır.
 // İnternet varken oyun arada bir version.txt'ye bakar; farklıysa üstte 'Yeni sürüm hazır · Yenile' çıkar (savaş sırasında beklenir).
-const APP_V='2026.11.28-22';
+const APP_V='2026.11.28-23';
 function verCheck(){if(window.claude||!navigator.onLine)return;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=(t||'').trim();if(/^[\w.-]{3,40}$/.test(t)&&t!==APP_V){window.__upd=t;updShow()}}).catch(()=>{})}
 function updShow(){if(!window.__upd||document.getElementById('updb'))return;if(B&&!B.over){window.__updLater=1;return}

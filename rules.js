@@ -385,7 +385,7 @@ const fresh=()=>({gold:ECON.startGold,dust:0,free:ECON.freePacks,owned:{},pity:0
 // Sunucunun sahip olduğu alanlar: istemcinin kaydetme isteği bunları DEĞİŞTİREMEZ.
 const ECON_KEYS=['gold','dust','free','owned','shiny','sup','supV','supV2','pity','xp','lvl','opened','trophy','bestLg','wins','losses',
   'streak','lstreak','chest','chests','hist','gift','gt','advC','advV','exB','rqT','dn','dq','rare','tp','uidN','tut','bt','bl',
-  'av','bestStk','dnTot','evoN','awkN','ssBest','ach','achC','rq','lgn','lv','ss','ks','tw','twd','dr','drN','drBest','ev','pz','pzN','cbd'];
+  'av','bestStk','dnTot','evoN','awkN','ssBest','ach','achC','rq','lgn','lv','ss','ks','tw','twd','dr','drN','drBest','ev','pz','pzN','cbd','mer'];
 // İstemcinin değiştirebildiği zararsız alanlar (ayarlar, deste seçimi, ipuçları).
 const CLIENT_KEYS=['mv','sv','snd','deck','deck2','decks','dA','dM','dT','shOff','pset','th','sid','t'];
 const TUT_CLIENT_MAX=2;            // istemci öğreticiyi en fazla bu adıma kendisi ilerletebilir (hoş geldin → paket aç)
@@ -614,6 +614,10 @@ function evOf(t){const d=evDay(t),wk=Math.floor((d+3)/7),wd=(d+3)%7,el=ELS[((wk%
   const s0=(wk*7+EV.start-3)*AW_DAY-TZ_OFF;return{id:wk,el,on,n:T_N[el]+' Festivali',start:s0,end:s0+EV.len*AW_DAY,next:on?null:(wd<EV.start?s0:s0+7*AW_DAY)}}
 function evState(st,t){const E=evOf(t);if(!st.ev||st.ev.id!==E.id)st.ev={id:E.id,p:[0,0,0],c:[0,0,0],all:0};return st.ev}
 function evInc(st,now,hit,win,ko){const E=evOf(now);if(!E.on)return;const v=evState(st,now);v.p[0]=Math.min(EV.goals[0].n,v.p[0]+(hit[E.el]||0));if(win)v.p[1]=Math.min(EV.goals[1].n,v.p[1]+1);v.p[2]=Math.min(EV.goals[2].n,v.p[2]+ko)}
+// RUH TAŞI TÜCCARI: biriken altını kart yükseltmeye akıtır; her alımda fiyat artar, gün başında sıfırlanır
+const MER={pack:5,base:500,step:250,daily:8,ks:{g:5000,daily:1}};
+const merDay=(st,now)=>{const d=dayKey(now);if(!st.mer||st.mer.day!==d)st.mer={day:d,n:0,k:0};return st.mer};
+const merPrice=n=>MER.base+MER.step*n;
 // GÜNLÜK BULMACA: çözüm istemcide doğrulanır (savaş motoru istemcide); sunucu günde bir ödül verir
 const PZ={g:100,streak:7,free:1};
 // DRAFT: koleksiyondan bağımsız; 3 karttan 1 seçerek 10 yaratık, destek kartları otomatik. 3 yenilgi ya da 7 galibiyete kadar sürer.
@@ -687,6 +691,9 @@ function act(st,a,p,ctx){p=p||{};const rng=ctx.rng,now=ctx.now;normalize(st,ctx)
     if(j==='all'){if(v.all||!v.c.every(Boolean))throw uerr('Önce üç görevi de tamamla.');v.all=1;st.free+=EV.all.free;giveKS(st,E.el,EV.all.ks);return{free:EV.all.free,ks:EV.all.ks,el:E.el}}
     const k=Math.floor(+j),G=EV.goals[k];if(!G)throw uerr('Görev bulunamadı.');if(v.c[k])throw uerr('Bu ödülü zaten aldın.');if(v.p[k]<G.n)throw uerr('Görev henüz tamamlanmadı.');
     v.c[k]=1;const rw=G.rw;if(rw.g)st.gold+=rw.g;if(rw.free)st.free+=rw.free;if(rw.ss)giveSS(st,E.el,rw.ss);return{...rw,el:E.el}}
+  case 'mer_buy':{if(!ELS.includes(p.el))throw uerr('Tür seçilmedi.');const m=merDay(st,now);
+    if(p.k){if(m.k>=MER.ks.daily)throw uerr('Bugünkü kadim taş hakkın bitti.');if((st.gold||0)<MER.ks.g)throw uerr('Yeterli altının yok.');st.gold-=MER.ks.g;m.k++;giveKS(st,p.el,1);return{el:p.el,ks:1,g:MER.ks.g}}
+    if(m.n>=MER.daily)throw uerr('Tüccarın bugünkü malı bitti, yarın gel.');const g=merPrice(m.n);if((st.gold||0)<g)throw uerr('Yeterli altının yok.');st.gold-=g;m.n++;giveSS(st,p.el,MER.pack);return{el:p.el,ss:MER.pack,g}}
   case 'pz_claim':{const d=dayKey(now);if(st.pz&&st.pz.day===d)throw uerr('Bugünün bulmacasını zaten çözdün.');const y=dayKey(now-AW_DAY),sk=st.pz&&st.pz.day===y?(st.pz.sk||0)+1:1;
     st.pz={day:d,sk};st.gold+=PZ.g;const R={g:PZ.g,sk,free:0};if(sk%PZ.streak===0){st.free+=PZ.free;R.free=PZ.free}st.pzN=(st.pzN||0)+1;return R}
   case 'draft_start':{if(st.dr&&!st.dr.done)throw uerr('Devam eden bir draft var.');if(tutOn(st))throw uerr('Önce öğreticiyi bitir.');if((st.gold||0)<DRAFT.cost)throw uerr('Draft için '+DRAFT.cost+' altın gerekli.');
@@ -790,7 +797,7 @@ function achSync(st,x){const have=new Set(st.ach||[]),nw=[];
   if(nw.length)st.ach=[...have];return nw}
 
 const MR={ELS,round5,round10,RAR,TYPE_HP,TYPE_RET,DMG,ATK,FXV,FX,atkDmg,PACK,packCost,XP,ECON,RAW,E1,E2,CARDS,BY,rootOf,N,pad,setOf,setCards,cno,setN,
-  EXA,EXCOST,EXD,EXC,exOf,FLD,fldOf,DRAFT,drSup,EV,evOf,evState,PZ,dayKey,AWR,arenaRule,awOk,KW,KWL,kwOf,kwRoot,CB,cbWeek,cbEnds,cbBoss,cbHp,cbLeft,cbStage,EZA,EZDR,EZC,POOL,POOLS,EVO_NEED,STAGE_W,cw,SHINY,LEAGUES,lgOf,TROPHY,STREAK,strkB,CHEST,GIFT,DQP,DQB,srnd,SUPK,
+  EXA,EXCOST,EXD,EXC,exOf,FLD,fldOf,MER,merPrice,DRAFT,drSup,EV,evOf,evState,PZ,dayKey,AWR,arenaRule,awOk,KW,KWL,kwOf,kwRoot,CB,cbWeek,cbEnds,cbBoss,cbHp,cbLeft,cbStage,EZA,EZDR,EZC,POOL,POOLS,EVO_NEED,STAGE_W,cw,SHINY,LEAGUES,lgOf,TROPHY,STREAK,strkB,CHEST,GIFT,DQP,DQB,srnd,SUPK,
   ADV_CH,ADV_RULE,ADV_N,ADV_P,advStage,advStageX,advEX,TUT,fresh,
   PRL,PRL_OFF,PRL_MUL,PRL_PACK,SETS,prlOf,givePrl,ECON_KEYS,CLIENT_KEYS,BATTLE_MIN_MS,BATTLE_PER_HOUR,own,tutOn,roll,drawCard,rollPack,copies,canEvo,canAwaken,giveSup,rndSup,addXp,
   giftTick,dayKey,dqList,dqInc,normalize,mergeClient,act,pubStats,avatarOf,ACH,ACH_RW,achList,achSync,achUnclaimed,
