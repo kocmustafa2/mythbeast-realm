@@ -924,7 +924,7 @@ body.inb main{padding:0 10px 16px}
 .bk.sel{transform:translateY(-10px) scale(1.04);box-shadow:0 0 0 3px var(--gold),0 0 22px var(--gold)}
 .bk.tg{animation:tg 1s ease-in-out infinite}.bk.sup{animation:tg 1s ease-in-out infinite;box-shadow:0 0 0 3px #7dffa0,0 0 18px #7dffa0}
 .bk .bkhint{position:absolute;left:50%;top:32%;translate:-50% -50%;font:28px/1 'MRDisplay',sans-serif;color:#fff;-webkit-text-stroke:2px #b3261e;paint-order:stroke;pointer-events:none}.bk .bkhint.x{-webkit-text-stroke-color:#1a7a36;color:#c8ffd6}.bk .bkhint.w{-webkit-text-stroke-color:#555}
-.bk.hit{animation:hit2 .46s cubic-bezier(.3,.7,.4,1)}.bk.kod{animation:kod3 .6s forwards}.bk.drawn{animation:drawn .45s cubic-bezier(.2,.9,.3,1.2)}.bk.chpop{animation:chpop .6s cubic-bezier(.3,1.6,.5,1)}
+.bk.hit{animation:hit2 .6s ease-in-out}.bk.kod{animation:kod3 .6s forwards}.bk.drawn{animation:drawn .45s cubic-bezier(.2,.9,.3,1.2)}.bk.chpop{animation:chpop .6s cubic-bezier(.3,1.6,.5,1)}
 @keyframes kod3{to{transform:scale(.55) rotate(8deg);opacity:0;filter:brightness(3)}}
 .b2mid{display:flex;flex-direction:column;align-items:center;gap:4px;padding:2px 0}
 .b2bar{display:flex;align-items:center;gap:10px;background:#0b1020e6;border:1px solid #ffd84a88;border-radius:99px;padding:4px 14px;box-shadow:0 4px 14px #000a}
@@ -2923,8 +2923,8 @@ function vAmbient(){const ar=document.querySelector('.ar2');if(!ar||ar.querySele
   for(let i=0;i<16;i++){const d=document.createElement('i');d.style.cssText=`left:${rnd(0,100)}%;animation-duration:${rnd(7,13)}s;animation-delay:${-rnd(0,12)}s;--dx:${rnd(-40,40)}px;width:${rnd(2,4)}px;height:${rnd(2,4)}px`;w.appendChild(d)}ar.prepend(w)}
 // saldırı hareketi: önce hafif geri çekilme (hazırlık), sonra atılma; güçlü vuruşta çarpma anında kısa donma (hit-stop)
 async function lunge(ae,te,big){if(ae&&te){const a=ae.getBoundingClientRect(),t=te.getBoundingClientRect();if(a.width<4||t.width<4)return;
-  const dx=t.left-a.left,dy=t.top-a.top,L=Math.hypot(dx,dy)||1,bx=-dx/L*12,by=-dy/L*12,rot=dx>0?-4:dx<0?4:0,dur=big?560:470;
-  const an=ae.animate([{transform:'none'},{transform:`translate(${bx}px,${by}px) scale(.94) rotate(${rot}deg)`,offset:.32},{transform:`translate(${dx*.8}px,${dy*.8}px) scale(${big?1.14:1.08})`,offset:.6},{transform:'none'}],{duration:dur,easing:'cubic-bezier(.45,0,.35,1)'});
+  const dx=t.left-a.left,dy=t.top-a.top,L=Math.hypot(dx,dy)||1,bx=-dx/L*12,by=-dy/L*12,rot=dx>0?-4:dx<0?4:0,dur=big?900:780;
+  const an=ae.animate([{transform:'none'},{transform:`translate(${bx}px,${by}px) scale(.94) rotate(${rot}deg)`,offset:.32},{transform:`translate(${dx*.8}px,${dy*.8}px) scale(${big?1.14:1.08})`,offset:.6},{transform:'none'}],{duration:dur,easing:'cubic-bezier(.65,0,.35,1)'});   // yavaş başlar, yavaş biter
   setTimeout(()=>{if(!te.isConnected)return;te.animate([{filter:'brightness(2.6)'},{filter:'none'}],{duration:big?220:150});if(big){an.pause();bshake(1.5);setTimeout(()=>{try{an.play()}catch(e){}},85)}},dur*.6);
   await an.finished.catch(()=>{});return}
 }
@@ -3227,7 +3227,7 @@ document.addEventListener('pointerdown',e=>{if(e.target.closest('.btn,.tgo,nav b
 // dosyaları telefonda saklayan servis: içeriği değişen bir görsel/ses olursa ASSET_V artırılır
 // SÜRÜM KONTROLÜ: yeni sürüm yayınlanınca APP_V ve version.txt birlikte artırılır.
 // İnternet varken oyun arada bir version.txt'ye bakar; farklıysa üstte 'Yeni sürüm hazır · Yenile' çıkar (savaş sırasında beklenir).
-const APP_V='2026.11.29-8';
+const APP_V='2026.11.29-9';
 function verCheck(){if(window.claude||!navigator.onLine)return;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=(t||'').trim();if(/^[\w.-]{3,40}$/.test(t)&&t!==APP_V){window.__upd=t;updShow()}}).catch(()=>{})}
 function updShow(){if(!window.__upd||document.getElementById('updb'))return;if(B&&!B.over){window.__updLater=1;return}
