@@ -1426,12 +1426,21 @@ body.nui .frp{animation:popin .25s ease}
 .bk .bkhp .bkg{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#fff6d8,#ffd27a);animation:ghd .95s cubic-bezier(.5,0,.7,1) both}
 @keyframes ghd{0%,38%{width:var(--g0)}}
 @keyframes hit2{0%{scale:1;translate:0}16%{scale:1.09 .86;translate:-7px 0;filter:brightness(2.4)}38%{scale:.95 1.06;translate:7px 0;filter:brightness(1.2)}62%{scale:1.03 .97;translate:-3px 0;filter:none}100%{scale:1;translate:0}}
-.batk{position:fixed;inset:0;z-index:57;pointer-events:none;overflow:visible}
-.batk path{fill:none;stroke-linecap:round}
-.batk .ag{stroke-width:14;opacity:.35;filter:blur(4px)}
-.batk .al{stroke-width:5}
-.batk.out{opacity:0;transition:opacity .3s}
-.bk.atkr{z-index:5}
+/* kalp kaybı: karttan kalp çubuğuna uçan kalp, orada ikiye kırılır */
+.hfly,.hbrk{position:fixed;z-index:61;pointer-events:none;filter:drop-shadow(0 0 8px #ff3b3b)}
+.hbrk.l{clip-path:polygon(0 0,52% 0,40% 45%,56% 60%,44% 100%,0 100%)}.hbrk.r{clip-path:polygon(52% 0,100% 0,100% 100%,44% 100%,56% 60%,40% 45%)}
+/* sıra geçişi şeridi */
+.tban{position:fixed;left:0;right:0;top:46%;z-index:56;pointer-events:none;display:flex;justify-content:center;align-items:center;height:54px;
+  background:linear-gradient(90deg,transparent,var(--tb) 18%,var(--tb) 82%,transparent);font:30px/1 'MRDisplay',sans-serif;color:#fff;letter-spacing:2px;text-shadow:0 2px 0 #0008;
+  animation:tban .95s cubic-bezier(.2,.8,.2,1) forwards}
+.tban.me{--tb:#c98a14e6}.tban.foe{--tb:#a3242ce6}
+@keyframes tban{0%{transform:translateX(-100%) skewX(-12deg);opacity:0}22%{transform:translateX(0) skewX(-12deg);opacity:1}72%{transform:translateX(0) skewX(-12deg);opacity:1}100%{transform:translateX(100%) skewX(-12deg);opacity:0}}
+/* hasar sayıları: normal beyaz, etkili büyük sarı, direnilen küçük gri */
+.dmg.fixed.x{font-size:56px;color:#ffe14a;-webkit-text-stroke:6px #3a1a00;animation:upx 1.15s forwards}
+.dmg.fixed.w{font-size:30px;color:#b9c4c9;-webkit-text-stroke:4px #111}
+@keyframes upx{0%{transform:scale(.4);opacity:0}15%{transform:scale(1.35);opacity:1}30%{transform:scale(1)}75%{transform:translateY(-34px);opacity:1}100%{transform:translateY(-60px);opacity:0}}
+/* zafer ekranı: uçan altınlar */
+.cfly{position:fixed;z-index:62;width:22px;height:22px;pointer-events:none}
 </style>
 </head>
 <body>
@@ -2720,7 +2729,17 @@ function hitFx(el,k,tgt){const key=k==='w'?el+'S':el,C=FX2C[key];if(!tgt||!C)ret
   document.body.appendChild(d);const t0=performance.now(),n=C.b-C.a;
   (function step(t){const p=(t-t0)/C.d;if(p>=1||!d.isConnected){d.remove();return}const i=C.a+Math.min(n,Math.floor(p*(n+1)));d.style.backgroundPosition=`${(i%10)*100/9}% ${Math.floor(i/10)*100/(R-1)}%`;d.style.opacity=p>.75?(1-p)/.25:1;requestAnimationFrame(step)})(t0)}
 function newCardFx(s){if(s!=='me'||!B||B.me.hand.length<BAT.hand)return;const h=document.querySelector('#b2hand .hk:last-child');if(h)h.classList.add('newk')}
-function meTurnSetup(){B.turn='me';B.sel=null;B.selH=null;B.supUsed=false;B.lastAct=Date.now()}
+// sonuç ekranı: kazanılan altın/kupa/taş sayıları sıfırdan sayarak artar, altınlar üstteki sayaca uçar
+function endCount(){if(!B||!B.over||B.cntD)return;B.cntD=1;const box=document.querySelector('.endb');if(!box)return;
+  box.querySelectorAll('.enr span, .enr b, .eng').forEach(sp=>{const tn=[...sp.childNodes].find(n=>n.nodeType===3&&/\d/.test(n.textContent));if(!tn)return;
+    const tx=tn.textContent,m=tx.match(/(\d[\d.]*)/);if(!m)return;const T=+m[1].replace(/\./g,'');if(!(T>0))return;const pre=tx.slice(0,m.index),post=tx.slice(m.index+m[1].length),t0=performance.now(),D=Math.min(1300,500+T*2);
+    (function st(t){if(!tn.isConnected)return;const p=Math.min(1,(t-t0)/D),e=1-Math.pow(1-p,3);tn.textContent=pre+Math.round(T*e).toLocaleString('tr')+post;if(p<1)requestAnimationFrame(st)})(t0)});
+  const gi=box.querySelector('.enr img[src*="gold"]'),tg=$('#gold');if(B.win&&gi&&tg){const a=gi.getBoundingClientRect(),b=tg.getBoundingClientRect();if(a.width&&b.width)for(let k=0;k<7;k++){const c=document.createElement('img');c.src='img/ic/gold.webp';c.className='cfly';
+    c.style.left=a.left+'px';c.style.top=a.top+'px';document.body.appendChild(c);const jx=(Math.random()-.5)*60,jy=-20-Math.random()*40;
+    c.animate([{transform:'scale(.5)',opacity:0},{transform:`translate(${jx}px,${jy}px) scale(1.1)`,opacity:1,offset:.3},{transform:`translate(${b.left-a.left}px,${b.top-a.top}px) scale(.7)`,opacity:.9}],{duration:750,delay:250+k*70,easing:'cubic-bezier(.5,0,.4,1)',fill:'forwards'})
+     .finished.then(()=>{c.remove();if(k===6){tg.animate([{transform:'scale(1.25)'},{transform:'none'}],{duration:250});try{SFX.coins()}catch(e){}}}).catch(()=>c.remove())}}}
+function turnBan(s){if(!B||B.over||B.pz)return;document.querySelectorAll('.tban').forEach(x=>x.remove());const d=document.createElement('div');d.className='tban '+s;d.textContent=s==='me'?'SIRAN':(B.cb?'BOSS SALDIRIYOR':'RAKİBİN SIRASI');document.body.appendChild(d);setTimeout(()=>d.remove(),1000)}
+function meTurnSetup(){turnBan('me');B.turn='me';B.sel=null;B.selH=null;B.supUsed=false;B.lastAct=Date.now()}
 async function meTurn(first){if(!B||B.over)return;meTurnSetup();B.busy=true;
   B.lock=null;if(B.skip&&B.skip.me){B.skip.me=0;B.skipX=1;
     if(B.me.board.some(f=>f&&f.c.el==='light')){B.lock='light';B.supUsed=true;B.log='İrade: bu tur sadece Işık yaratığınla saldırabilirsin';renderBattle()}
@@ -2766,7 +2785,7 @@ async function endBattle(win){
   if(err){B.why=err;toast(err)}
   else if(r&&r.rf!=null&&r.rf<1){B.why=r.rf>0?`Saatlik ${MR.BATTLE_PER_HOUR} savaş sınırını geçtin: ödüller %${Math.round(r.rf*100)}`:`Saatlik savaş sınırını çok aştın: bu savaştan ödül yok (kupa ve ilerleme sayıldı)`;toast(B.why)}
   try{const o=JSON.parse(dq0);((S.dq||{}).l||[]).forEach((m,k)=>{const D=DQP[m.i],b=o[k];if(m.p>=D.n&&!(b&&b.i===m.i&&b.p>=D.n))setTimeout(()=>toast('Görev tamamlandı: '+D.x(m.el)),700)})}catch(e){}
-  navDot();renderTop();renderBattle();setTimeout(()=>{if(win){SFX.win();vConfetti()}else SFX.lose()},250);
+  navDot();renderTop();renderBattle();setTimeout(()=>{if(win){SFX.win();vConfetti()}else SFX.lose()},250);setTimeout(endCount,380);
   // Macera / Kule: paket, destek kartı, kadim taş ya da Parlak kart düştüyse sonuç ekranının üstünde büyük ödül ekranı
   if(!err&&win&&r&&(B.adv!=null||B.tw)&&(B.pk||B.sup||B.ks||B.prl)){const el=B.tw?B.tw.el:null;
     const tt=B.tw?'Kule ödülü':'Macera ödülü',L=[B.prl?{k:'c',id:B.prl,n:1,isNew:true}:null,...rwG(B.g,B.pk,B.du),B.ss?{k:'ss',n:B.ss,el}:null,B.ks?{k:'ks',n:B.ks,el}:null,B.sup?{k:'sup',id:B.sup,n:1}:null];setTimeout(()=>rewardPop(tt,L),1100)}
@@ -2798,12 +2817,22 @@ function exEnter(s,i){if(!B)return;const f=B[s].board[i];if(!f||!f.c.ex||f.enter
    if(f.c.exa==='hush'){B[o].board.forEach((t,k)=>{if(!t||t.c.ez)return;t.mute=2;ringFx(elOf(o,k),'shadow','Susturuldu',200)})}   // Ezeli Ölüm Süvarisi
    if(f.c.ez){ringFx(el,'shadow','EZELİ: '+f.c.name);SFX.hit('shadow','w')}
    setTimeout(()=>{if(B&&!B.over&&!B.busy)renderBattle()},900)},300)}
+// kalp kaybı: yenilen kartın üstünden kalp(ler) çıkar, kalp çubuğundaki yerine uçar ve orada kırılır
+function heartFx(s,i,n){const e=elOf(s,i),lv=document.querySelector(`.lv[data-lv="${s}"]`);if(!e||!lv||!(n>0))return;const L=[...lv.querySelectorAll('img:not(.lost)')],r=e.getBoundingClientRect();if(r.width<4)return;
+  for(let k=0;k<n;k++){const tg=L[L.length-1-k];if(!tg)break;const t=tg.getBoundingClientRect(),sz=40,h=document.createElement('img');h.src='img/ic/heart.webp';h.className='hfly';
+    const x0=r.left+r.width/2-sz/2,y0=r.top+r.height*.4-sz/2;h.style.cssText=`left:${x0}px;top:${y0}px;width:${sz}px;height:${sz}px`;document.body.appendChild(h);
+    const dx=t.left+t.width/2-(x0+sz/2),dy=t.top+t.height/2-(y0+sz/2),sc=t.width/sz;
+    h.animate([{transform:'scale(.2)',opacity:0},{transform:'scale(1.35)',opacity:1,offset:.22},{transform:'translate(0,-10px) scale(1.15)',offset:.38},{transform:`translate(${dx}px,${dy}px) scale(${sc})`}],{duration:700,delay:k*140,easing:'cubic-bezier(.5,0,.3,1)',fill:'forwards'})
+     .finished.then(()=>{h.remove();heartBreak(t)}).catch(()=>h.remove())}}
+function heartBreak(t){try{SFX.hit('fire','')}catch(e){}['l','r'].forEach(sd=>{const p=document.createElement('img');p.src='img/ic/heart.webp';p.className='hbrk '+sd;
+  p.style.cssText=`left:${t.left}px;top:${t.top}px;width:${t.width}px;height:${t.height}px`;document.body.appendChild(p);
+  p.animate([{transform:'scale(1.4)',opacity:1},{transform:'scale(1.2)',opacity:1,offset:.2},{transform:`translate(${sd==='l'?-12:12}px,18px) rotate(${sd==='l'?-30:30}deg) scale(.9)`,opacity:0}],{duration:650,easing:'ease-in',fill:'forwards'}).finished.then(()=>p.remove()).catch(()=>p.remove())})}
 async function sweep(){
   if(!B||B.over)return true;
   const dead=[];['foe','me'].forEach(s=>B[s].board.forEach((f,i)=>{if(f&&f.hp<=0)dead.push([s,i,f])}));
   if(!dead.length)return false;
-  {const nf=dead.filter(([s])=>s==='foe').length;if(nf)dq('ko',null,nf)}SFX.ko();dead.forEach(([s,i])=>{const e=elOf(s,i);if(e)e.classList.add('kod')});
-  await wait(650);if(!B||B.over)return true;
+  {const nf=dead.filter(([s])=>s==='foe').length;if(nf)dq('ko',null,nf)}SFX.ko();dead.forEach(([s,i,f])=>{const e=elOf(s,i);if(e)e.classList.add('kod');if(!B.cb||s==='me')heartFx(s,i,koN(f))});
+  await wait(dead.some(([s])=>!B.cb||s==='me')?860:650);if(!B||B.over)return true;
   const pk={me:auraKeys(B.me.board),foe:auraKeys(B.foe.board)};
   // Ölüağaç: Ruh Hasadı (sahadaki her Ölüağaç, yenilen her kart için güçlenir; kendisi yenilince bir kez son düşen kartını geri getirir)
   const hv=[];B.lastKO=B.lastKO||{};
@@ -2892,17 +2921,6 @@ function vConfetti(){const cs=['#ffd24a','#ff6b6b','#7fd8ff','#a9d66a','#b07bff'
 // arenada süzülen kıvılcımlar
 function vAmbient(){const ar=document.querySelector('.ar2');if(!ar||ar.querySelector('.amb'))return;const w=document.createElement('div');w.className='amb';
   for(let i=0;i<16;i++){const d=document.createElement('i');d.style.cssText=`left:${rnd(0,100)}%;animation-duration:${rnd(7,13)}s;animation-delay:${-rnd(0,12)}s;--dx:${rnd(-40,40)}px;width:${rnd(2,4)}px;height:${rnd(2,4)}px`;w.appendChild(d)}ar.prepend(w)}
-// saldırı oku: saldırandan hedefe türün renginde kavisli ışık çizgisi (kim kime vuruyor net görünsün)
-function atkArrow(ae,te,col){if(!ae||!te)return Promise.resolve(null);const a=ae.getBoundingClientRect(),t=te.getBoundingClientRect();if(a.width<4||t.width<4)return Promise.resolve(null);
-  const x1=a.left+a.width/2,y1=a.top+a.height/2,x2=t.left+t.width/2,ty=t.top+t.height/2,y2=ty+(y1>ty?t.height*.18:-t.height*.18),mx=(x1+x2)/2,my=(y1+y2)/2,dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,bend=Math.min(70,L*.22)*(dx>=0?1:-1);
-  const cx=mx-dy/L*bend,cy=my+dx/L*bend,ang=Math.atan2(y2-cy,x2-cx),h=16,p1=`${x2-h*Math.cos(ang-.5)},${y2-h*Math.sin(ang-.5)}`,p2=`${x2-h*Math.cos(ang+.5)},${y2-h*Math.sin(ang+.5)}`;
-  const d=`M${x1},${y1} Q${cx},${cy} ${x2},${y2}`,w=document.createElementNS('http://www.w3.org/2000/svg','svg');w.setAttribute('class','batk');
-  w.innerHTML=`<path class="ag" d="${d}" stroke="${col}"/><path class="al" d="${d}" stroke="${col}"/><path class="al" d="M${p1} L${x2},${y2} L${p2}" stroke="#fff" stroke-linejoin="round"/><circle cx="${x2}" cy="${y2}" r="7" fill="#fff" opacity=".9"/>`;
-  document.body.appendChild(w);const ps=[...w.querySelectorAll('path')].slice(0,2),len=ps[0].getTotalLength();
-  ps.forEach(q=>{q.style.strokeDasharray=len;q.animate([{strokeDashoffset:len},{strokeDashoffset:0}],{duration:260,easing:'cubic-bezier(.3,0,.2,1)',fill:'forwards'})});
-  const tip=[...w.children].slice(2);tip.forEach(q=>q.animate([{opacity:0},{opacity:0,offset:.8},{opacity:1}],{duration:280,fill:'forwards'}));
-  ae.classList.add('atkr');return new Promise(r=>setTimeout(()=>r(w),300))}
-function atkArrowOff(w){if(!w)return;w.classList.add('out');setTimeout(()=>w.remove(),320)}
 // saldırı hareketi: önce hafif geri çekilme (hazırlık), sonra atılma; güçlü vuruşta çarpma anında kısa donma (hit-stop)
 async function lunge(ae,te,big){if(ae&&te){const a=ae.getBoundingClientRect(),t=te.getBoundingClientRect();if(a.width<4||t.width<4)return;
   const dx=t.left-a.left,dy=t.top-a.top,L=Math.hypot(dx,dy)||1,bx=-dx/L*12,by=-dy/L*12,rot=dx>0?-4:dx<0?4:0,dur=big?560:470;
@@ -2914,8 +2932,7 @@ async function strike(s,ai,ti){
   if(!B||B.over)return true;
   const o=s==='me'?'foe':'me',A=B[s].board[ai],D=B[o].board[ti],at=curAtk(A);
   B.log=`${s==='me'?'Sen':'Rakip'}: <b>${A.c.name}</b> → ${D.c.name} · ${at.name}${A.ch&&A.c.atks[1]?' · <b class="b2w">⚡ Güçlü saldırı</b>':''}`;renderBattle();
-  const big0=!!(A.ch&&A.c.atks[1]);{const aw=await atkArrow(elOf(s,ai),elOf(o,ti),AUC[A.c.el]);if(!B||B.over){atkArrowOff(aw);return true}
-  await lunge(elOf(s,ai),elOf(o,ti),big0);atkArrowOff(aw)}if(!B||B.over)return true;
+  const big0=!!(A.ch&&A.c.atks[1]);await lunge(elOf(s,ai),elOf(o,ti),big0);if(!B||B.over)return true;
   const ev=coreHit(B,s,ai,ti),k=ev.k;if(D.hp<=0){const te=elOf(o,ti);if(te)te.style.filter='brightness(2.2)';bshake(1.8);await wait(90);if(!B||B.over)return true}ev.big=big0;hitFx(A.c.el,k,elOf(o,ti));B.dmg[s]+=ev.d+ev.side.length*FXV.splash+ev.fsd+(ev.dbl?ev.dbl.d:0);
   if(k==='w')B.log+=' · <b class="b2w">ETKİLİ!</b>';
   renderBattle();const ne=elOf(o,ti),na=elOf(s,ai);
@@ -2969,7 +2986,7 @@ async function tap(s,i){
   await foeMove();
 }
 async function foeMove(){
-  if(!B||B.over)return;if(B.cb)B.foe.board.forEach(f=>{if(f&&f.c.atks[1])f.ch=true});B.turn='foe';B.busy=true;B.sel=null;B.selH=null;renderBattle();
+  if(!B||B.over)return;if(B.cb)B.foe.board.forEach(f=>{if(f&&f.c.atks[1])f.ch=true});B.turn='foe';B.busy=true;B.sel=null;B.selH=null;renderBattle();turnBan('foe');
   let lk=null;if(B.skip&&B.skip.foe){B.skip.foe=0;B.skipX=1;
     if(B.foe.board.some(f=>f&&f.c.el==='light')){lk='light';B.log='İrade: rakip sadece Işık yaratığıyla saldırabilir';renderBattle();await wait(900)}
     else{B.log='İrade: rakip bu turu oynayamadı';renderBattle();await wait(1100);if(B&&!B.over)await meTurn(false);return}}
