@@ -23,7 +23,7 @@ const ATK=[[30,40,50,80],[55,70,90,145]];   // Efsanevi belirgin şekilde güçl
 const FXV={burn:20,splash:20,heal:30,coin:20,recoil:30};   // efekt büyüklükleri
 const FX={
   burn:  {cost:5,  t:'Vurulan kart yanar: sahibinin sonraki 2 turunun başında 20 hasar alır.'},
-  splash:{cost:5,  t:'Rakibin sahadaki diğer kartlarına da 20 hasar.'},
+  splash:{cost:5,  t:'Dalga: rakibin sahadaki diğer kartlarına da 20 hasar.'},
   heal:  {cost:5,  t:'Bu kart 30 can yeniler.'},
   coin:  {cost:5,  t:'Yazı-tura at. Tura gelirse +20 hasar.'},
   recoil:{cost:-15,t:'Bu kart kendine 30 hasar verir.'}
