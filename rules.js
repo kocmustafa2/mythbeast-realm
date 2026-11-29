@@ -583,8 +583,8 @@ const KWB={};for(const k in KWL)KWL[k].forEach(id=>KWB[id]=k);
 const kwOf=c=>c?(KWB[c.id]||(c.prl&&c.of?KWB[c.of]:null)||null):null;
 const kwRoot=c=>{let x=BY[c.prl&&c.of?c.of:c.id];while(x&&x.from&&BY[x.from])x=BY[x.from];return x};
 
-// KLAN BOSS'U: her pazartesi 03:00 (TSİ) yeni boss; klanın ortak canı; günde 2 deneme; hasar sunucuda toplanır
-const CB={daily:2,cap:6000,hpFix:30000,hp0:4000,hpM:2500,bossHp:4,rw:{g:1500,free:3,ks:3},top:[{g:1500,free:3},{g:800,free:2},{g:800,free:2}]};
+// KLAN BOSS'U: her pazartesi 03:00 (TSİ) yeni boss; klanın ortak canı; günde 3 deneme; hasar sunucuda toplanır
+const CB={daily:3,cap:6000,hpFix:30000,hp0:4000,hpM:2500,bossHp:4,rw:{g:1500,free:3,ks:3},top:[{g:1500,free:3},{g:800,free:2},{g:800,free:2}]};
 // Klan boss'una özel yaratıklar (koleksiyonda ve paketlerde yok); haftalar arasında sırayla gelir
 const CBB=[{id:225,name:'Zincirli Kıyamet',el:'fire',flv:'Yerin altında zincirlerle bağlıydı; ay kızıla döndüğü gece zincirlerini kırdı.',atks:[{e:3,name:'Zincir Savuruşu',dmg:100},{e:4,name:'Kıyamet Alevi',fx:'burn',dmg:175}]},
  {id:226,name:'Ruhkemik',el:'poison',flv:'Göğüs kafesinde yuttuğu savaşçıların ruhları hâlâ çığlık atar.',atks:[{e:3,name:'Ruh Pençesi',dmg:95},{e:4,name:'Hapsolmuş Çığlıklar',fx:'splash',dmg:165}]}]
