@@ -31,9 +31,9 @@ const FX={
 const round10=x=>Math.max(10,Math.round(x/10)*10);
 const atkDmg=(r,i,fx)=>Math.max(10,round5(ATK[i][r]-(fx?FX[fx].cost:0)));
 const MULTI_LVL=20;   // toplu paket açma seviyesi
-const PACK={cost:100,costs:{1:100,2:200,3:400},pity:60,
+const PACK={cost:100,costs:{1:100,2:400},pity:60,
   slots:[[85,13,2,0],[85,13,2,0],[85,13,2,0],[0,82.4,17,0.6],[0,66.5,32,1.5]]};  // her slot: Yaygın/Nadir/Destansı/Efsanevi %
-const packCost=set=>(PACK.costs&&PACK.costs[set])||PACK.cost;   // Seri 2 paketi 200, Seri 3 paketi 400 altın
+const packCost=set=>(PACK.costs&&PACK.costs[set])||PACK.cost;   // Seri 1 paketi 100, Seri 2 paketi 400 altın
 const XP={card:[2,5,12,30],newMult:2,need:l=>50+(l-1)*25,reward:{free:1,gold:50}};  // seviye sistemi
 const ECON={startGold:700,freePacks:5,win:150,loss:20,teamMax:10};
 
@@ -257,8 +257,9 @@ const BY=Object.fromEntries(CARDS.map(c=>[c.id,c]));
 const rootOf=c=>c.from?rootOf(BY[c.from]):c;
 const N=CARDS.length;
 const pad=n=>String(n).padStart(3,'0');
-const setOf=c=>c.id>=110&&c.id<1000?3:c.id>=86&&c.id<=109?2:1;
-const SETS=[1,2,3];
+// Seri 1: ilk 6 tür + Metal/Zehir kartları (eski Seri 2, 86-109) · Seri 2: eski Seri 3 (110+)
+const setOf=c=>c.id>=110&&c.id<1000?2:1;
+const SETS=[1,2];
 const setCards=n=>CARDS.filter(c=>setOf(c)===n);
 const cno=c=>{const i=setCards(setOf(c)).indexOf(c);return pad(i>=0?i+1:c.id)};
 const setN=c=>setCards(setOf(c)).length;   // kart numarası: seri içindeki sıra (yeni eklenenler sona)
@@ -288,7 +289,7 @@ const exOf=c=>EXC.find(x=>x.base===c.id);
 // PARLAK KARTLAR: yaratığın kendisi de parlar; normal kartla aynı sayılmaz, ayrı kart ve ayrı evrim çizgisidir.
 // Sadece ödüllerden gelir (paketten çıkmaz), normal sürümden %7 güçlüdür. Görsel: img/<id>.jpg ve img/t/<id>.webp (id = 10000 + normal kart no)
 const PRL_OFF=10000,PRL_MUL=1.07;
-const PRL_SRC=CARDS.filter(c=>setOf(c)===3&&c.r<3).map(c=>c.id);   // Efsanevilerin Parlak görselleri henüz yok   // Parlak sürümü olan kartlar: Seri 3 (eski serilerin Parlak'ları sonra)
+const PRL_SRC=CARDS.filter(c=>setOf(c)===2&&c.r<3).map(c=>c.id);   // Efsanevilerin Parlak görselleri henüz yok   // Parlak sürümü olan kartlar: Seri 3 (eski serilerin Parlak'ları sonra)
 const PRL_PACK=.02;   // Seri 3 paketinde en nadir kartın Parlak çıkma şansı (asıl kaynak kuleler)
 const PRL=PRL_SRC.map(id=>{const c=BY[id];return{...c,id:PRL_OFF+id,of:id,prl:1,from:c.from?PRL_OFF+c.from:0,
   hp:Math.round(c.hp*PRL_MUL),atks:c.atks.map(a=>({...a,dmg:Math.round(a.dmg*PRL_MUL)}))}});
@@ -364,11 +365,11 @@ const ADV_D=59;   // zorluk eğrisi ilk 6 diyara göre sabit (eski bölümler de
 // her diyarın uyanmış boss'u: ilk 6 diyar Seri 1 EX'leri, Demir Kale Demir Wyvern, Zehir Bataklığı Veba Mantikoru
 const advEX=ch=>ch<6?EXC[ch]:BY[[220,221][ch-6]];   // diyarın boss'u, o diyarın efsanevisinin uyanmış hali (Demir Kale→Çelik Mantikor'un EX'i)
 function advStageX(i){const ch=i-100,[el,cn]=ADV_CH[ch],X=advEX(ch),r=srnd(5000+ch*31);
-  const pool=CARDS.filter(c=>c.el===el&&c.r>=1&&c.r<3&&setOf(c)<3);const deck=[];for(let k=0;k<7;k++)deck.push(pool[Math.floor(r()*pool.length)]);deck[1]=X;deck[4]=BY[X.base];
+  const pool=CARDS.filter(c=>c.el===el&&c.r>=1&&c.r<3&&setOf(c)===1);const deck=[];for(let k=0;k<7;k++)deck.push(pool[Math.floor(r()*pool.length)]);deck[1]=X;deck[4]=BY[X.base];
   return{i,ch,p:ADV_P,el,cn,name:`Kadim ${X.name}`,rule:'boss',deck,boss:X,mis:.04,gold:1200,dust:120,pack:2,x:1}}
 function advStage(i){if(i>=100)return advStageX(i);const ch=Math.floor(i/ADV_P),p=i%ADV_P,[el,cn]=ADV_CH[ch],d=Math.min(1,i/ADV_D),r=srnd(1000+i*97),last=p===ADV_P-1;
   const rule=last?'boss':['none','hp','first',ch%2?'burn':'charged','none','charged','hp','first',ch%2?'charged':'burn'][p];
-  const pool=CARDS.filter(c=>c.el===el&&c.r<3&&setOf(c)<3),pk=rr=>{const L=pool.filter(c=>c.r===rr);return (L.length?L:pool)[Math.floor(r()*(L.length||pool.length))]};
+  const pool=CARDS.filter(c=>c.el===el&&c.r<3&&setOf(c)===1),pk=rr=>{const L=pool.filter(c=>c.r===rr);return (L.length?L:pool)[Math.floor(r()*(L.length||pool.length))]};
   const w=[Math.max(.1,.85-1.1*d),.15+.45*d,Math.max(0,.6*d-.05)];
   const deck=[];for(let k=0;k<7;k++){let x=r()*(w[0]+w[1]+w[2]),rr=x<w[0]?0:x<w[0]+w[1]?1:2;if(p===0&&ch===0)rr=0;deck.push(pk(rr))}
   {const n={};deck.forEach((c,k)=>{if((n[c.id]||0)>=2){const free=x=>(n[x.id]||0)<1;let alt=[];for(const rr of [c.r,c.r+1,c.r-1])if(!alt.length)alt=pool.filter(x=>x.r===rr&&free(x));if(alt.length)deck[k]=c=alt[Math.floor(r()*alt.length)]}n[c.id]=(n[c.id]||0)+1})}   // bir kart en fazla 2 kez
@@ -549,7 +550,7 @@ function canLv(st,c){if(!lvable(c)||!(own(st,c.id)>0))return false;const C=lvCos
 const TOWER={floors:100,boss:5,big:25,daily:10,prlRep:.08,ksRep:.25};
 const twBoss=f=>f%TOWER.boss===TOWER.boss-1;          // her 5. kat: mini boss (o türün Seri 3 son evrimlerinden)
 const twBig=f=>f%TOWER.big===TOWER.big-1;             // her 25. kat: güçlü boss (Efsanevi / EX)
-const twMini=el=>{const L=CARDS.filter(c=>c.el===el&&setOf(c)===3&&c.stage===2);return L.length?L:CARDS.filter(c=>c.el===el&&c.stage===2)};
+const twMini=el=>{const L=CARDS.filter(c=>c.el===el&&setOf(c)===2&&c.stage===2);return L.length?L:CARDS.filter(c=>c.el===el&&c.stage===2)};
 function towerStage(el,f){const d=f/(TOWER.floors-1),r=srnd(7000+ELS.indexOf(el)*131+f*17),last=f===TOWER.floors-1,bs=twBoss(f),big=twBig(f),tier=Math.floor(f/TOWER.big);
   const pool=CARDS.filter(c=>c.el===el&&c.r<3),pk=rr=>{const L=pool.filter(c=>c.r===rr);return (L.length?L:pool)[Math.floor(r()*(L.length||pool.length))]};
   const w=[Math.max(.03,.85-1.4*d),.15+.35*d,Math.max(0,.9*d-.05)];
@@ -584,7 +585,7 @@ const kwOf=c=>c?(KWB[c.id]||(c.prl&&c.of?KWB[c.of]:null)||null):null;
 const kwRoot=c=>{let x=BY[c.prl&&c.of?c.of:c.id];while(x&&x.from&&BY[x.from])x=BY[x.from];return x};
 
 // KLAN BOSS'U: her pazartesi 03:00 (TSİ) yeni boss; klanın ortak canı; günde 3 deneme; hasar sunucuda toplanır
-const CB={daily:3,cap:6000,hpFix:30000,hp0:4000,hpM:2500,bossHp:4,rw:{g:1500,free:3,ks:3},top:[{g:1500,free:3},{g:800,free:2},{g:800,free:2}]};
+const CB={daily:3,cap:6000,hpFix:30000,hp0:4000,hpM:2500,bossHp:4,rw:{g:1500,free:3,ks:3},top:[{g:1500,free:3,leg:1},{g:1000,free:2,ks:2},{g:800,free:2,ks:1}]};
 // Klan boss'una özel yaratıklar (koleksiyonda ve paketlerde yok); haftalar arasında sırayla gelir
 const CBB=[{id:225,name:'Zincirli Kıyamet',el:'fire',flv:'Yerin altında zincirlerle bağlıydı; ay kızıla döndüğü gece zincirlerini kırdı.',atks:[{e:3,name:'Zincir Savuruşu',dmg:100},{e:4,name:'Kıyamet Alevi',fx:'burn',dmg:175}]},
  {id:226,name:'Ruhkemik',el:'poison',flv:'Göğüs kafesinde yuttuğu savaşçıların ruhları hâlâ çığlık atar.',atks:[{e:3,name:'Ruh Pençesi',dmg:95},{e:4,name:'Hapsolmuş Çığlıklar',fx:'splash',dmg:165}]}]
@@ -646,13 +647,14 @@ const twDone=(st,el)=>Math.max(0,Math.min(TOWER.floors,Math.floor(+((st.tw||{})[
 const twLeft=(st,now)=>{const d=dayKey(now);return st.twd&&st.twd.day===d?Math.max(0,TOWER.daily-st.twd.n):TOWER.daily};
 
 // tek paket açma (act 'pack' ve toplu açma kullanır; normalize her pakette tekrar çalışmasın diye ayrı)
-function openOne(st,p,rng,now){const set=tutOn(st)?1:(SETS.includes(p.set)?p.set:1);
+const setArg=v=>{v=+v;return v===3?2:SETS.includes(v)?v:1};   // eski istemci Seri 3 isterse yeni adı Seri 2
+function openOne(st,p,rng,now){const set=tutOn(st)?1:setArg(p.set);
     const pc=packCost(set);if(st.free>0)st.free--;else if(st.gold>=pc)st.gold-=pc;else throw uerr('Yeterli altının yok.');
     const pityBefore=st.pity,r=rollPack(st.pity,set,rng);st.pity=r.pity;const out=tutRig(st,r.out);
-    if(set===3&&rng()<PRL_PACK){let k=0;out.forEach((c,j)=>{if(c.r>=out[k].r)k=j});const P0=prlOf(out[k]);if(P0)out[k]=P0}
+    if(set===2&&rng()<PRL_PACK){let k=0;out.forEach((c,j)=>{if(c.r>=out[k].r)k=j});const P0=prlOf(out[k]);if(P0)out[k]=P0}
     let xpGain=0;dqInc(st,'pack',null,1,now);
     const res=out.map(c=>{const isNew=!own(st,c.id);st.owned[c.id]=own(st,c.id)+1;xpGain+=XP.card[c.r]*(isNew?XP.newMult:1);noteRare(st,c,now);
-      const s=set===3||c.prl?{sh:false,newSh:false}:shinyRoll(st,c,rng);return{id:c.id,isNew,sh:s.sh,newSh:s.newSh,prl:c.prl?1:0}});
+      const s=set===2||c.prl?{sh:false,newSh:false}:shinyRoll(st,c,rng);return{id:c.id,isNew,sh:s.sh,newSh:s.newSh,prl:c.prl?1:0}});
     res.sort((x,y)=>BY[x.id].r-BY[y.id].r||(x.isNew-y.isNew));   // en nadir en sona
     const from={lvl:st.lvl,xp:st.xp},ups=addXp(st,xpGain);st.opened++;
     return{res,xp:{from,gain:xpGain,ups},pityHit:pityBefore+1>=PACK.pity}}
@@ -661,7 +663,7 @@ function act(st,a,p,ctx){p=p||{};const rng=ctx.rng,now=ctx.now;normalize(st,ctx)
   case 'pack':return openOne(st,p,rng,now);
   // toplu açma: 20. seviye ve üstü; 5/10/20 paket tek istekte, altın biterse açılabildiği kadar
   case 'pack_multi':{const n=[5,10,20].includes(+p.n)?+p.n:0;if(!n)throw uerr('Geçersiz adet.');if((st.lvl||1)<MULTI_LVL)throw uerr(MULTI_LVL+'. seviyede açılır.');if(tutOn(st))throw uerr('Önce öğreticiyi bitir.');
-    const set=SETS.includes(p.set)?p.set:1,all=[];let k=0,xp=0,ups=0,pity=false;const from={lvl:st.lvl,xp:st.xp};
+    const set=setArg(p.set),all=[];let k=0,xp=0,ups=0,pity=false;const from={lvl:st.lvl,xp:st.xp};
     for(;k<n;k++){if(!(st.free>0||st.gold>=packCost(set)))break;const r=openOne(st,{set},rng,now);all.push(...r.res);xp+=r.xp.gain;ups+=(+r.xp.ups||0);if(r.pityHit)pity=true}
     if(!k)throw uerr('Yeterli altının yok.');return{res:all,n:k,xp:{from,gain:xp,ups},pityHit:pity}}
   case 'chest':{if(!(st.chests>0))throw uerr('Açılacak sandığın yok.');st.chests--;const lg=lgOf(st.trophy||0),g=CHEST.gold(lg),d=CHEST.dust(lg);
@@ -712,7 +714,8 @@ function act(st,a,p,ctx){p=p||{};const rng=ctx.rng,now=ctx.now;normalize(st,ctx)
   case 'draft_claim':{const d=st.dr;if(!d)throw uerr('Aktif draft yok.');if(!d.done&&!p.quit)throw uerr('Draft henüz bitmedi.');if(st.bt&&st.bt.mode==='draft')throw uerr('Önce savaşı bitir.');
     const w=Math.min(DRAFT.maxW,d.w),rw=DRAFT.rw[w],R={w,l:d.l,g:rw.g,free:rw.free||0,ks:0,el:null};st.gold+=R.g;st.free+=R.free;
     if(rw.ks){R.el=ELS[Math.floor(rng()*ELS.length)];R.ks=rw.ks;giveKS(st,R.el,rw.ks)}st.drBest=Math.max(st.drBest||0,w);st.dr=null;return R}
-  case 'cboss_claim':{const o=ctx.cbOk;if(!o)throw uerr('Bu ödül alınamaz.');const boss=cbBoss(o.w),T=o.rank>=1&&o.rank<=3?CB.top[o.rank-1]:null,R={g:CB.rw.g+(T?T.g:0),free:CB.rw.free+(T?T.free:0),ks:CB.rw.ks,el:boss.el,top:!!T,rank:o.rank||0};st.gold+=R.g;st.free+=R.free;giveKS(st,boss.el,R.ks);return R}
+  case 'cboss_claim':{const o=ctx.cbOk;if(!o)throw uerr('Bu ödül alınamaz.');const boss=cbBoss(o.w),T=o.rank>=1&&o.rank<=3?CB.top[o.rank-1]:null,R={g:CB.rw.g+(T?T.g:0),free:CB.rw.free+(T?T.free:0),ks:CB.rw.ks+(T&&T.ks||0),el:boss.el,top:!!T,rank:o.rank||0};st.gold+=R.g;st.free+=R.free;giveKS(st,boss.el,R.ks);
+    if(T&&T.leg){const L=CARDS.filter(c=>c.r===3&&!c.ex&&!c.ez&&!c.prl&&!c.cbb),U=L.filter(c=>!own(st,c.id)),P=U.length?U:L,c=P[Math.floor(rng()*P.length)];if(c){R.isNew=!own(st,c.id);st.owned[c.id]=own(st,c.id)+1;noteRare(st,c,now);R.card=c.id}}return R}
   case 'ach_claim':{const id=String(p.id||''),rw=ACH_RW[id];
     if(!rw||!(st.ach||[]).includes(id))throw uerr('Bu başarım henüz tamamlanmadı.');
     if((st.achC||[]).includes(id))throw uerr('Bu ödülü zaten aldın.');
@@ -728,8 +731,8 @@ function act(st,a,p,ctx){p=p||{};const rng=ctx.rng,now=ctx.now;normalize(st,ctx)
   throw uerr('Bilinmeyen işlem.');
 }
 /* ---------- HAFTALIK SEZON (arkadaşlar + klan arası) ----------
-   Sezon her pazartesi 00:00 Türkiye saatinde (UTC+3) başlar. Puan = sezonda arenada kazanılan net kupa. */
-const SEASON={week:604800e3,offset:4*86400e3-3*3600e3,   // 1970-01-05 pazartesi 00:00 UTC+3
+   Sezon her pazar 07:00 Türkiye saatinde (UTC+3) biter ve yenisi başlar. Puan = sezonda arenada kazanılan net kupa. */
+const SEASON={week:604800e3,offset:3*86400e3+4*3600e3,   // 1970-01-04 pazar 07:00 UTC+3 (04:00 UTC)
   rewards:[{pk:5,g:600},{pk:3,g:400},{pk:2,g:200}],part:{pk:0,g:100},minPlayers:3,
   // genel (tüm oyuncular) sıralamasının küçük ödülü: önceki sezonda en az gMin oyuncu oynadıysa ilk 3
   gRewards:[{pk:1,g:150},{g:100},{g:50}],gMin:5};

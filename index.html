@@ -1399,6 +1399,21 @@ body.nui .frp{animation:popin .25s ease}
 .qol .qli>b{display:block!important;position:static!important;font-size:10.5px!important;line-height:1.2;padding:3px 4px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;background:#141a26}
 .qli em{position:absolute;top:4px;right:4px;font-style:normal;font-weight:800;font-size:11px;background:#000c;color:#ffe08a;border-radius:8px;padding:1px 6px}
 .qli .qtag{top:4px;left:4px;transform:none}
+/* ödül ekranı: kazanılan her şey adetleriyle büyük gösterilir, oyuncu Kapat ile kapatır */
+.rwov{position:fixed;inset:0;z-index:60;background:radial-gradient(80% 60% at 50% 40%,#3a2a12f4,#07090af8);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:max(20px,env(safe-area-inset-top)) 14px max(20px,env(safe-area-inset-bottom));overflow-y:auto;animation:rwin .25s ease-out}
+@keyframes rwin{from{opacity:0}}
+.rwov .rwt{font:30px/1.1 'MRDisplay',sans-serif;color:var(--gold);text-align:center;text-shadow:0 3px 0 #0009}
+.rwov .rws{margin:-6px 0 0;color:#d9e1e8;font-size:14px;text-align:center;max-width:340px}
+.rwg{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:12px;max-width:540px}
+.rwi{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:96px;padding:12px 8px 10px;border-radius:14px;background:#ffffff12;border:1px solid #ffc84a66;box-shadow:0 6px 18px #0007;animation:rwpop .45s cubic-bezier(.3,1.5,.6,1) backwards}
+.rwi>img,.rwks{width:60px;height:60px;object-fit:contain;filter:drop-shadow(0 3px 6px #0008)}
+.rwks{position:relative;display:block}.rwks img{width:100%;height:100%;object-fit:contain}.rwks .kse{position:absolute;right:-4px;bottom:-4px;width:26px;height:26px}
+.rwi>b{font:24px/1 'MRDisplay',sans-serif;color:#fff}
+.rwi>small{font:600 12.5px/1.25 Rubik,sans-serif;color:#d2dbe3;text-align:center;max-width:150px}
+.rwi.rwc{background:none;border:0;box-shadow:none;padding:0}.rwi.rwc>small{font-size:14px;color:#fff}.rwi.rwc>small i{display:block;font-style:normal;color:var(--gold);font-size:12px}
+.rwi.rwsp{padding:8px}
+.rwov .btn{min-width:180px;margin-top:4px}
+@keyframes rwpop{from{transform:scale(.3);opacity:0}}
 </style>
 </head>
 <body>
@@ -1427,7 +1442,7 @@ body.nui .frp{animation:popin .25s ease}
 <div id="title"><div class="tbg"></div><div class="tlogo"><img class="tlimg" src="img/logo.webp" alt="Mythbeast Realm"><span class="t3">Seri 1 · Elementler</span></div>
 <button class="sndb tsnd" id="tsnd" aria-label="Ses"></button><div class="tbtm"><button class="tgo" id="tgo" aria-label="Oyna"><img src="img/btn_play.webp" alt="Oyna"></button><p class="tinfo" id="tinfo"></p></div></div>
 
-<script src="rules.js?v=35"></script>
+<script src="rules.js?v=36"></script>
 <script>
 {
 // Ortak kurallar (rules.js): kart verisi ve ekonomi. Oyun ve sunucu aynı dosyayı kullanır.
@@ -1527,6 +1542,30 @@ const rng=seed=>()=>((seed=(seed*16807)%2147483647)/2147483647);
 const owned=id=>S.owned[id]||0;
 const uniq=()=>CARDS.filter(c=>owned(c.id)).length;
 const wait=ms=>new Promise(r=>setTimeout(r,typeof B!=='undefined'&&B&&B.coach?ms*1.6:ms));   // tanıtım savaşında animasyonlar yavaşlar
+/* ---------- ÖDÜL EKRANI ----------
+   rewardPop(başlık, [{k,n,el,id,isNew,sh}], alt yazı): k = g altın · pk paket · d toz · tr kupa · ss ruh taşı · ks kadim taş · sup destek (id) · c kart (id).
+   Sırayla gösterilir; oyuncu Kapat'a basınca sıradaki açılır. */
+const RWQ=[];let rwOn=0;
+function rewardPop(title,items,sub){items=(items||[]).filter(x=>x&&(x.k==='c'||x.k==='sup'?BY[x.id]||SUPN[x.id]:+x.n>0));if(!items.length)return;RWQ.push({title,items,sub});if(!rwOn)rwNext()}
+function rwTile(x){const n=(+x.n||1).toLocaleString('tr'),tn=e=>T[e]?T[e].n+' ':'',t=(ic,l)=>`<div class="rwi">${ic}<b>+${n}</b><small>${l}</small></div>`;
+  switch(x.k){
+   case 'g':return t('<img src="img/ic/gold.webp" alt="">','Altın');
+   case 'pk':return t('<img src="img/ic/pack.webp" alt="">','Ücretsiz paket');
+   case 'd':return t('<img src="img/ic/dust.webp" alt="">','Toz');
+   case 'tr':return t(`<img src="img/lg/${lgOf(S.trophy||0)}.webp" alt="">`,'Kupa');
+   case 'ss':return t(`<img src="img/ic/ss_${x.el||'any'}.webp" alt="">`,tn(x.el)+'ruh taşı');
+   case 'ks':return t(`<span class="rwks"><img src="img/ic/ks.webp" alt="">${x.el?`<img class="kse" src="img/ic/${x.el}.webp" alt="">`:''}</span>`,tn(x.el)+'kadim taşı');
+   case 'sup':return `<div class="rwi rwsp">${supCard(x.id,{w:'92px',desc:false})}<b>+${n}</b><small>${SUPN[x.id]||'Destek kartı'}</small></div>`;
+   case 'c':{const c=BY[x.id];if(!c)return '';return `<div class="rwi rwc">${cardHTML(c,{w:'min(40vw,160px)',isNew:x.isNew,shiny:!!x.sh})}<small>${+x.n>1?`<b>${x.n}× </b>`:''}${escH(c.name)}<i>${c.prl?'✨ Parlak kart':RAR[c.r]?RAR[c.r].n+' kart':'Kart'}${x.isNew?' · Yeni!':''}</i></small></div>`}}
+  return ''}
+function rwNext(){const o=RWQ.shift();if(!o){rwOn=0;return}rwOn=1;
+  const d=document.createElement('div');d.className='rwov';
+  d.innerHTML=`<div class="rwt">${o.title||'Ödül kazandın!'}</div>${o.sub?`<p class="rws">${o.sub}</p>`:''}<div class="rwg">${o.items.map(rwTile).join('')}</div><button class="btn" type="button">Kapat</button>`;
+  document.body.appendChild(d);[...d.querySelectorAll('.rwi')].forEach((e,k)=>e.style.animationDelay=(.1+k*.12)+'s');
+  try{SFX.chest()}catch(e){}
+  if(o.items.some(x=>x.k==='c'&&BY[x.id]&&(BY[x.id].r>=3||BY[x.id].prl)))setTimeout(()=>{try{vConfetti()}catch(e){}},300);
+  d.querySelector('.btn').onclick=()=>{d.remove();rwNext()}}
+const rwG=(g,pk,d)=>[{k:'g',n:g},{k:'pk',n:pk},{k:'d',n:d}];
 function toast(t){const d=document.createElement('div');d.className='toast'+(String(t).length>45?' long':'');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),String(t).length>45?4100:2300)}
 const IC_IMG=new Set(['fire','water','earth','air','light','shadow','blood','metal','poison']);   // AI madalyonu olan türler; diğerleri geçici çizim
 const icon=el=>IC_IMG.has(el)?`<img class="eic" src="img/ic/${el}.webp" alt="${T[el].n}" draggable="false">`:`<span class="eic tmp" style="--tc:${T[el].col}"><svg viewBox="0 0 24 24">${T[el].ic}</svg></span>`;
@@ -1710,7 +1749,7 @@ function countTo(el,v){if(!el)return;const o=+el.dataset.v;el.dataset.v=v;if(!NU
 const buzz=(ms=8)=>{try{if(NUI()&&navigator.vibrate)navigator.vibrate(ms)}catch(e){}};
 document.addEventListener('click',e=>{if(NUI()&&e.target.closest&&e.target.closest('.btn,.chip,.nt,.ptile,.dmb'))buzz(6)},true);
 const TI=x=>String(x);
-const packArt=()=>`<div class="foil img"><img src="img/${packSet===3?'pack3':packSet===2?'pack2':'pack'}.webp" alt="" draggable="false"><div class="ptl"><img class="plg" src="img/logo.webp" alt="Mythbeast Realm"><small>SERİ ${packSet} · 5 KART</small></div></div>`;
+const packArt=()=>`<div class="foil img"><img src="img/${packSet===2?'pack3':'pack'}.webp" alt="" draggable="false"><div class="ptl"><img class="plg" src="img/logo.webp" alt="Mythbeast Realm"><small>SERİ ${packSet} · 5 KART</small></div></div>`;
 
 /* ---------- PAKETLER ---------- */
 
@@ -1721,7 +1760,7 @@ function giftBox(){giftTick();const g=S.gift,rem=GIFT.every-(Date.now()-S.gt);
   return `<div class="fp gift${g?' rdy':''}"><img class="gfi" src="img/ic/gift.webp" alt=""><div class="gft"><b>${g?`Hediye paketi hazır${g>1?` (${g})`:''}!`:'Hediye paketi'}</b><small>${g>=GIFT.max?`En fazla ${GIFT.max} birikir, al ki sayaç işlesin`:`Sonraki: ${hm(rem)} · ${g}/${GIFT.max} birikti`}</small></div>${g?'<button class="gbtn" id="gclaim">Al</button>':''}</div>`}
 function navDot(){giftTick();const b=document.querySelector('nav button[data-tab=pack]');if(b)b.classList.toggle('dot',S.gift>0||MR.loginCan(S,Date.now())||(typeof dqReady==='function'&&dqReady()))}
 setInterval(()=>{navDot();if(tab==='pack'&&!B&&!$('#ov').classList.contains('on')){const g=$('.gift');if(g)g.outerHTML=giftBox(),bindGift()}},30000);
-function bindGift(){const b=$('#gclaim');if(b)b.onclick=async()=>{b.disabled=true;try{const r=await act('gift');SFX.coins();toast(`+${r.n} ücretsiz paket`)}catch(e){toast(e.message)}render()}}
+function bindGift(){const b=$('#gclaim');if(b)b.onclick=async()=>{b.disabled=true;try{const r=await act('gift');rewardPop('Hediye paketi',[{k:'pk',n:r.n}])}catch(e){toast(e.message)}render()}}
 const ago=t=>{const m=Math.floor((Date.now()-t)/60000);return m<1?'az önce':m<60?m+' dk önce':m<1440?Math.floor(m/60)+' saat önce':Math.floor(m/1440)+' gün önce'};
 function rareStrip(){const R=(S.rare||[]).filter(x=>BY[x.id]);
   return `<div class="fp rares"><b class="rh">Son nadir kartlar</b>${R.length?`<div class="rrow">${R.map(x=>{const c=BY[x.id];return `<div class="rit r${c.r}" data-id="${c.id}"><img src="img/t/${c.id}.webp" alt=""><span>${c.name}</span><small>${RAR[c.r].n} · ${ago(x.t)}</small></div>`}).join('')}</div>`:'<small class="rem">Henüz Destansı ya da Efsanevi kart çıkmadı. İlki burada görünecek.</small>'}</div>`}
@@ -1729,9 +1768,9 @@ function packTiles(){giftTick();const L=S.lgn||{d:0},lc=(cloudOn()||window.claud
   const T=(k,img,t,sub,dot)=>`<button class="ptile${dot?' rdy':''}${o===k?' on':''}" data-pko="${k}"><img src="${img}" alt=""><span><b>${t}</b><small>${sub}</small></span>${dot?'<i></i>':''}</button>`;
   return `<div class="ptiles">${(cloudOn()||window.claude)?T('lg','img/ic/gift.webp','Giriş ödülü',lc?`Gün ${L.d+1} hazır`:'Yarın',lc):''}${T('dq','img/ic/chest.webp','Günlük görev',`${dn}/${q.l.length} tamam`,dqReady())}${T('gf','img/ic/pack.webp','Hediye paketi',g?'Hazır!':hm(rem),g>0)}</div>`}
 function renderPack(){
-  if(tutOn())packSet=1;else packSet=S.pset||1;
+  if(tutOn())packSet=1;else packSet=S.pset===3||S.pset===2?2:1;   // eski Seri 3 artık Seri 2
   const can=S.free>0||S.gold>=MR.packCost(packSet),left=PACK.pity-S.pity;
-  $('#main').innerHTML=`<div class="psets">${[1,2,3].map(n=>`<button class="chip${packSet===n?' on':''}" data-ps="${n}"${tutOn()&&n>1?' disabled':''}>Seri ${n}${n===3?' · Yeni':''}</button>`).join('')}</div><h2>${packSet===3?'Seri 3 · Yeni Çizgiler':packSet===2?'Seri 2 · Metal ve Zehir':'Seri 1 · Elementler'}</h2><p class="sub">Her pakette 5 kart. ${packSet===3?'Seri 3 paketinden yeni çizgiler ve 8 yeni Efsanevi çıkar. Çok nadiren <b>✨ Parlak</b> kart da çıkabilir (asıl kaynak kuleler).':packSet===2?'Seri 2 paketinden sadece Metal ve Zehir kartları çıkar.':'Evrimli kartlar çok nadir çıkar, onları kopya toplayarak evrimleştir.'}</p>
+  $('#main').innerHTML=`<div class="psets">${[1,2].map(n=>`<button class="chip${packSet===n?' on':''}" data-ps="${n}"${tutOn()&&n>1?' disabled':''}>Seri ${n}${n===2?' · Yeni':''}</button>`).join('')}</div><h2>${packSet===2?'Seri 2 · Yeni Çizgiler':'Seri 1 · Elementler'}</h2><p class="sub">Her pakette 5 kart. ${packSet===2?'Seri 2 paketinden yeni çizgiler ve 8 yeni Efsanevi çıkar. Çok nadiren <b>✨ Parlak</b> kart da çıkabilir (asıl kaynak kuleler).':'8 türün ilk kartları: Ateş, Su, Toprak, Hava, Işık, Gölge, Metal ve Zehir. Evrimli kartlar çok nadir çıkar, onları kopya toplayarak evrimleştir.'}</p>
   <div class="packzone"><div class="pk" id="pk">${packArt()}</div></div>
   <button class="btn" id="buy" ${can?'':'disabled'}>${S.free>0?`Ücretsiz paket aç (${S.free})`:`Paket aç · ${MR.packCost(packSet)} altın`}</button>
   ${!tutOn()&&(S.lvl||1)>=MR.MULTI_LVL?`<div class="pkmulti">${[5,10,20].map(n=>{const c=Math.max(0,n-(S.free||0))*MR.packCost(packSet),ok=(S.free||0)+Math.floor((S.gold||0)/MR.packCost(packSet))>=1;return `<button class="btn alt pkm" data-pm="${n}"${ok?'':' disabled'}><b>×${n}</b><small>${c?`<img src="img/ic/gold.webp" alt="">${c.toLocaleString('tr')}`:'Ücretsiz'}</small></button>`}).join('')}</div>`:(!tutOn()?`<p class="pkmlock">🔒 ${MR.MULTI_LVL}. seviyede ×5, ×10 ve ×20 paket açma açılır</p>`:'')}
@@ -1856,7 +1895,7 @@ async function flyGems(xi){
     const ex=dst.left+dst.width/2-8,ey=dst.top+dst.height/2-8;
     const a=g.animate([{transform:`translate(${sx}px,${sy}px) scale(.3)`,opacity:0},{transform:`translate(${bx}px,${by}px) scale(1)`,opacity:1,offset:.35},{transform:`translate(${ex}px,${ey}px) scale(.6)`,opacity:1}],{duration:900+Math.random()*300,delay:k*45,easing:'cubic-bezier(.4,0,.6,1)',fill:'forwards'});
     jobs.push(a.finished.then(()=>{g.remove();acc+=per;const add=Math.round(acc);acc-=add;xp+=add;
-      while(xp>=XP.need(lvl)){xp-=XP.need(lvl);lvl++;SFX.level();lvb.textContent=lvl;lvb.classList.remove('pop');void lvb.offsetWidth;lvb.classList.add('pop');toast(`Seviye ${lvl}! +${XP.reward.free} ücretsiz paket, +${XP.reward.gold} altın`)}
+      while(xp>=XP.need(lvl)){xp-=XP.need(lvl);lvl++;SFX.level();lvb.textContent=lvl;lvb.classList.remove('pop');void lvb.offsetWidth;lvb.classList.add('pop');rewardPop(`Seviye ${lvl}!`,rwG(XP.reward.gold,XP.reward.free),'Seviye atladın')}
       xpf.style.width=xp/XP.need(lvl)*100+'%';xpt.textContent=`${xp}/${XP.need(lvl)}`;}).catch(()=>g.remove()));
   }
   await Promise.all(jobs);
@@ -1870,7 +1909,7 @@ function reveal(res,dustGain){
   const W='min(74vw,310px)';
   function deal(){
     const x=res[idx];state=0;
-    $('#rslot').innerHTML=`<div class="rc deal" id="rc"><div class="rays r${x.c.r}"></div><div class="flip" id="fl"><div class="back sw${setOf(x.c)===2?' s2':''}"></div><div class="front">${cardHTML(x.c,{full:1,w:W,shiny:!!x.sh})}</div></div></div>`;
+    $('#rslot').innerHTML=`<div class="rc deal" id="rc"><div class="rays r${x.c.r}"></div><div class="flip" id="fl"><div class="back sw"></div><div class="front">${cardHTML(x.c,{full:1,w:W,shiny:!!x.sh})}</div></div></div>`;
     $('#ban').className='banner';$('#ban').innerHTML='';$('#dl2').textContent='';
     $('#cue').innerHTML='Açmak için dokunun';$('#cnt2').textContent=`${idx+1} / ${res.length}`;
   }
@@ -1949,7 +1988,7 @@ function renderCol(){
   const groups=ELS.map(e=>({e,cards:list.filter(c=>c.el===e).sort((p,q)=>ord(p)-ord(q))})).filter(g=>g.cards.length);
   const body=groups.map(g=>{const all=SRC.filter(c=>c.el===g.e),hv=all.filter(c=>owned(c.id)).length;
     return `<section class="tgrp t-${g.e}"><div class="tgh">${icon(g.e)}<b>${T[g.e].n}</b><span>${hv} / ${all.length}</span><div class="tgb"><i style="width:${hv/all.length*100}%"></i></div></div><div class="grid">${g.cards.map(one).join('')}</div></section>`}).join('');
-  $('#main').innerHTML=`${NUI()?colRings():''}<div class="colhd"><h2>Koleksiyon</h2><div class="colbt"><button class="btn alt sm" id="colinv"><img class="bico" src="img/ic/bag.webp" alt="">Envanter</button><button class="btn alt sm" id="coldeck"><img class="bico" src="img/ic/deck.webp" alt="">Destelerim</button></div></div>${colF==='prl'?`<p class="sub"><b>✨ Parlak kartlar</b>: ${PRL.filter(c=>owned(c.id)).length} / ${PRL.length}. Yaratığın kendisi parlar, normal kartından %7 güçlüdür ve ayrı bir evrim çizgisidir. Asıl kaynak kulelerin boss katları; Seri 3 paketinden çok nadiren çıkar.</p>`:''}<p class="sub">${uniq()} / ${N} kart · ${KDI}${EXC.filter(x=>owned(x.id)).length}/${EXC.length} Kadim · <span class="shtxt">✦ ${CARDS.filter(c=>hasShiny(c.id)).length} / ${N} holo</span>. Eksik karta dokunup tozla üretebilirsin.</p>
+  $('#main').innerHTML=`${NUI()?colRings():''}<div class="colhd"><h2>Koleksiyon</h2><div class="colbt"><button class="btn alt sm" id="colinv"><img class="bico" src="img/ic/bag.webp" alt="">Envanter</button><button class="btn alt sm" id="coldeck"><img class="bico" src="img/ic/deck.webp" alt="">Destelerim</button></div></div>${colF==='prl'?`<p class="sub"><b>✨ Parlak kartlar</b>: ${PRL.filter(c=>owned(c.id)).length} / ${PRL.length}. Yaratığın kendisi parlar, normal kartından %7 güçlüdür ve ayrı bir evrim çizgisidir. Asıl kaynak kulelerin boss katları; Seri 2 paketinden çok nadiren çıkar.</p>`:''}<p class="sub">${uniq()} / ${N} kart · ${KDI}${EXC.filter(x=>owned(x.id)).length}/${EXC.length} Kadim · <span class="shtxt">✦ ${CARDS.filter(c=>hasShiny(c.id)).length} / ${N} holo</span>. Eksik karta dokunup tozla üretebilirsin.</p>
   <div class="filters">${[['all','Tümü'],['miss','Eksikler'],['prl','✨ Parlak'],['shiny','✦ Holo'],['sup','Destek'],...ELS.map(e=>[e,T[e].n])].map(([k,n])=>`<button class="chip${colF===k?' on':''}" data-f="${k}">${T[k]?icon(k):k==='sup'?'<img class="cico" src="img/sup/evo.webp" alt="">':''}${n}</button>`).join('')}</div>
   ${colF==='all'&&EZC.some(c=>owned(c.id))?`<section class="tgrp ezg"><div class="tgh"><b>☠ Ezeli</b><span>${EZC.filter(c=>owned(c.id)).length} / ${EZC.length}</span></div><div class="grid">${EZC.filter(c=>owned(c.id)).map(x=>false?thumb(x,{}):cardHTML(x,{noTilt:1})).join('')}</div></section>`:''}${colF==='all'?`<section class="tgrp exg"><div class="tgh"><b>${KDI}Kadim</b><span>${EXC.filter(x=>owned(x.id)).length} / ${EXC.length}</span></div><div class="grid">${EXC.map(x=>false?thumb(x,{miss:!owned(x.id)}):cardHTML(x,{noTilt:1,miss:!owned(x.id),extra:''})).join('')}</div></section>`:''}
   ${colF==='all'&&PRL.some(c=>owned(c.id))?`<section class="tgrp prlg"><div class="tgh"><b>✨ Parlak</b><span>${PRL.filter(c=>owned(c.id)).length} / ${PRL.length}</span></div><div class="grid">${PRL.filter(c=>owned(c.id)).map(x=>false?thumb(x,{n:owned(x.id)}):cardHTML(x,{noTilt:1,extra:`${owned(x.id)>1?`<div class="cntb">×${owned(x.id)}</div>`:''}`})).join('')}</div></section>`:''}
@@ -2179,7 +2218,7 @@ function openEvent(){const ov=$('#ov'),E=MR.evOf(Date.now()),v=S.ev&&S.ev.id===E
    ${EVG().map((G,k)=>{const p=v.p[k],dn=p>=G.n;return `<div class="evg${v.c[k]?' done':''}"><div class="evt"><b>${evT(G,E.el)}</b><div class="evbar"><i style="width:${Math.min(100,p/G.n*100)}%"></i></div><small>${p}/${G.n}</small></div><div class="evr">${evRw(G.rw,E.el)}${E.on&&dn&&!v.c[k]?`<button class="btn sm" data-ev="${k}">Al</button>`:v.c[k]?'<em>✓</em>':''}</div></div>`}).join('')}
    <div class="evg all${v.all?' done':''}"><div class="evt"><b>Üç görevin hepsini bitir</b></div><div class="evr">${evRw(MR.EV.all,E.el)}${E.on&&!v.all&&v.c.every(Boolean)?'<button class="btn sm" data-ev="all">Al</button>':v.all?'<em>✓</em>':''}</div></div></div>`;
   ov.querySelector('#evx').onclick=close;
-  ov.querySelectorAll('[data-ev]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await act('ev_claim',{j:b.dataset.ev});renderTop();toast('Etkinlik ödülü alındı');vConfetti()}catch(e){toast(e.message)}openEvent()})}
+  ov.querySelectorAll('[data-ev]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{const r=await act('ev_claim',{j:b.dataset.ev});renderTop();rewardPop('Etkinlik ödülü',[...rwG(r.g,r.free),{k:'ss',n:r.ss,el:r.el},{k:'ks',n:r.ks,el:r.el}])}catch(e){toast(e.message)}openEvent()})}
 // DRAFT MODU: 3 karttan 1 seçerek deste; sunucu seçenekleri ve sonucu tutar
 const DRF=()=>MR.DRAFT;
 function drCard(){if(!uniq())return '';const d=S.dr,st=!d?'Koleksiyonundan bağımsız deste kur, 7 galibiyete oyna':d.sup?(d.done?'Draft bitti · ödülünü al':`${d.w} galibiyet · ${d.l} yenilgi`):`Deste kuruluyor · ${d.deck.length}/${DRF().picks}`;
@@ -2218,7 +2257,7 @@ function openDraft(){const ov=$('#ov'),d=S.dr,D=DRF();if(d&&!window.__drPre){win
   const b1=ov.querySelector('#drstart');if(b1)b1.onclick=async()=>{b1.disabled=true;if(await go('draft_start',{}))openDraft();else b1.disabled=false};
   ov.querySelectorAll('.dro').forEach(b=>b.onclick=()=>drPick(+b.dataset.i));
   const f=ov.querySelector('#drfight');if(f)f.onclick=async()=>{f.disabled=true;await drQ.catch(()=>{});ov.className='ov';ov.innerHTML='';startBattle(null,null,null,'dr')};
-  const cl=async q=>{const r=await go('draft_claim',q?{quit:1}:{});if(r){toast(`Draft ödülü: +${r.g} altın${r.free?` · +${r.free} paket`:''}${r.ks?` · +${r.ks} kadim taş`:''}`);if(r.w>=3)vConfetti();close()}};
+  const cl=async q=>{const r=await go('draft_claim',q?{quit:1}:{});if(r){close();rewardPop('Draft ödülü',[...rwG(r.g,r.free),{k:'ks',n:r.ks,el:r.el}],`${r.w} galibiyet`)}};
   const c1=ov.querySelector('#drclaim');if(c1)c1.onclick=()=>cl(0);
   const q=ov.querySelector('#drquit');if(q)q.onclick=()=>{if(confirm('Draft bitsin mi? Şu anki galibiyetine göre ödül alırsın.'))cl(1)}}
 function drEnd(){const d=S.dr||{w:B.w||0,l:B.l||0},D=DRF();return `<div class="endb ${B.win?'w':'l'}"><div class="ent">${B.win?'Zafer!':'Yenilgi'}</div>${B.why?`<small class="ewhy">${B.why}</small>`:''}
@@ -2286,13 +2325,13 @@ function arenaStrip(){const st=S.streak||0,cp=S.chest||0,nc=S.chests||0,h=S.hist
 async function openChest(){
   if(!(S.chests>0)||window.__chBusy)return;window.__chBusy=1;let r;
   try{r=await act('chest')}catch(e){toast(e.message);return}finally{window.__chBusy=0}
-  const g=r.g,d=r.d,c=BY[r.id],isNew=r.isNew,csh=r.sh,pk=r.pk,csp=r.sup;renderTop();if(r.prl&&BY[r.prl])setTimeout(()=>toast(`✨ Parlak kart kazandın: ${BY[r.prl].name}!`),2600);
+  const g=r.g,d=r.d,c=BY[r.id],isNew=r.isNew,csh=r.sh,pk=r.pk,csp=r.sup;renderTop();
   const ov=$('#ov');ov.className='ov on';
   ov.innerHTML=`<div class="ovt">Zafer Sandığı</div><div class="chbig">${chestSvg()}</div><div class="chres"></div><div class="ovb" style="opacity:0"><button class="btn" id="chok">Tamam</button></div>`;
   const big=ov.querySelector('.chbig');big.classList.add('shake');SFX.rattle();
   setTimeout(()=>{SFX.chest();big.innerHTML=chestSvg(1);big.classList.remove('shake');big.classList.add('pop');
     const R=ov.querySelector('.chres');
-    R.innerHTML=`<div class="chi"><img src="img/ic/gold.webp" alt=""><b>+${g}</b></div><div class="chi"><img src="img/ic/dust.webp" alt=""><b>+${d}</b></div>${pk?`<div class="chi"><img src="img/ic/pack.webp" alt=""><b>+1 paket</b></div>`:''}${csp?`<div class="chi chs">${supCard(csp,{w:'86px',desc:false})}<b>${SUPN[csp]}</b></div>`:''}<div class="chc">${cardHTML(c,{isNew,w:'min(34vw,130px)',shiny:csh})}</div>`;
+    R.innerHTML=`<div class="chi"><img src="img/ic/gold.webp" alt=""><b>+${g}</b></div><div class="chi"><img src="img/ic/dust.webp" alt=""><b>+${d}</b></div>${pk?`<div class="chi"><img src="img/ic/pack.webp" alt=""><b>+1 paket</b></div>`:''}${csp?`<div class="chi chs">${supCard(csp,{w:'86px',desc:false})}<b>${SUPN[csp]}</b></div>`:''}<div class="chc">${cardHTML(c,{isNew,w:'min(34vw,130px)',shiny:csh})}</div>${r.prl&&BY[r.prl]?`<div class="chc">${cardHTML(BY[r.prl],{isNew:true,w:'min(34vw,130px)'})}<b>✨ Parlak!</b></div>`:''}`;
     [...R.children].forEach((e,k)=>{e.style.animationDelay=k*.18+'s'});
     if(c.r>=2&&typeof sparkle==='function')setTimeout(()=>sparkle(c.r),600);
     ov.querySelector('.ovb').style.opacity=1;renderTop();
@@ -2573,7 +2612,7 @@ function renderBattle(){if(!B)return;document.body.dataset.fld=B.fld?B.fld.k:'';
   const pass=my&&!me.board.some(Boolean)&&!me.hand.some(x=>x.t==='c');
   $('#main').innerHTML=`<div class="ar2${B.fld?' fl-'+B.fld.k:''}">
    <div class="b2top foe"><div class="lv" data-lv="foe">${B.cb?'<b class="cbtag">KLAN BOSS\'U</b>':hearts(fo.lives)}</div><b>${B.fr?escH(B.fr.name).toLocaleUpperCase('tr'):'RAKİP'}</b>${auraChips(fo.board)}<div class="b2pile"><img src="img/back.webp" alt=""><span>${fo.deck.length}</span></div></div>
-   <div class="b2fh">${fo.hand.map(x=>`<img src="img/${x.t==='c'&&setOf(x.c)===2?'back2':'back'}.webp" alt="">`).join('')}</div>
+   <div class="b2fh">${fo.hand.map(x=>`<img src="img/back.webp" alt="">`).join('')}</div>
    <div class="b2row foe${B.cb?' cbrow':''}">${B.cb?bk(fo.board[1],'foe',1):fo.board.map((f,i)=>bk(f,'foe',i)).join('')}</div>
    <div class="b2mid"><div class="b2bar ${B.turn}${B.over?' end':''}"><span class="b2t">${TI(t)}</span><span class="b2clk${clockLeft()<=15&&!B.over?' low':''}" id="clk">${clockTxt()}</span></div>${B.fld?`<button class="b2fld" id="bfld" style="--fc:${AUC[B.fld.el]}"><img src="${FLDI(B.fld)}" alt="">${B.fld.n}</button>`:''}<div class="b2log"><span>${info}</span></div>${pass?'<button class="btn alt b2pass" id="bpass">Pas geç</button>':''}${!B.over&&!B.tut&&!B.pz?`<button class="b2auto${B.auto?' on':''}" id="bauto"><img src="img/ic/auto.webp" alt="">Otomatik${B.auto?' · açık':''}</button>`:''}</div>
    <div class="b2row me">${me.board.map((f,i)=>bk(f,'me',i)).join('')}</div>
@@ -2603,11 +2642,11 @@ function renderBattle(){if(!B)return;document.body.dataset.fld=B.fld?B.fld.k:'';
 async function flyTo(fromEl,toEl,html,dur=480){if(!fromEl||!toEl)return;const a=fromEl.getBoundingClientRect(),b=toEl.getBoundingClientRect(),d=document.createElement('div');d.className='bfly';d.innerHTML=html;document.body.appendChild(d);
   d.style.cssText=`left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px`;
   await d.animate([{transform:'none'},{transform:`translate(${b.left+b.width/2-a.left-a.width/2}px,${b.top+b.height/2-a.top-a.height/2}px) scale(${b.width/a.width})`}],{duration:dur,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'}).finished.catch(()=>{});d.remove()}
-const backHtml2='<img src="img/back2.webp" alt="" style="width:100%;height:100%;border-radius:6px;object-fit:cover">';
+// (eski Seri 2 kart arkası kaldırıldı: bütün kartlar aynı arkayı kullanır)
 const backHtml='<img src="img/back.webp" alt="" style="width:100%;height:100%;border-radius:6px;object-fit:cover">';
 async function placeAnim(s,j,i){const src=s==='me'?document.querySelector(`.hk[data-h="${j}"]`):document.querySelector('.b2fh img'),x=B[s].hand[j];
   const pk=auraKeys(B[s].board);B.log=`${s==='me'?'Sen':'Rakip'}: <b>${x.c.name}</b> sahaya çıktı`;
-  await flyTo(src,elOf(s,i),s==='me'?src.outerHTML.replace('class="hk','class="hk fl'):(setOf(x.c)===2?backHtml2:backHtml));if(!B||B.over)return;
+  await flyTo(src,elOf(s,i),s==='me'?src.outerHTML.replace('class="hk','class="hk fl'):backHtml);if(!B||B.over)return;
   const pf=placeX(B,s,j,i);if(s==='me'&&B.tut&&B.tstep===0)B.tstep=1;renderBattle();const e=elOf(s,i);if(e)e.classList.add('drawn');SFX.flip();newCardFx(s);
   if(B.coach)await coachPlace(pf);
   setTimeout(()=>{if(B)announceAuras(s,pk)},300);setTimeout(()=>{if(B)exEnter(s,i)},600)}
@@ -2697,6 +2736,9 @@ async function endBattle(win){
   else if(r&&r.rf!=null&&r.rf<1){B.why=r.rf>0?`Saatlik ${MR.BATTLE_PER_HOUR} savaş sınırını geçtin: ödüller %${Math.round(r.rf*100)}`:`Saatlik savaş sınırını çok aştın: bu savaştan ödül yok (kupa ve ilerleme sayıldı)`;toast(B.why)}
   try{const o=JSON.parse(dq0);((S.dq||{}).l||[]).forEach((m,k)=>{const D=DQP[m.i],b=o[k];if(m.p>=D.n&&!(b&&b.i===m.i&&b.p>=D.n))setTimeout(()=>toast('Görev tamamlandı: '+D.x(m.el)),700)})}catch(e){}
   navDot();renderTop();renderBattle();setTimeout(()=>{if(win){SFX.win();vConfetti()}else SFX.lose()},250);
+  // Macera / Kule: paket, destek kartı, kadim taş ya da Parlak kart düştüyse sonuç ekranının üstünde büyük ödül ekranı
+  if(!err&&win&&r&&(B.adv!=null||B.tw)&&(B.pk||B.sup||B.ks||B.prl)){const el=B.tw?B.tw.el:null;
+    const tt=B.tw?'Kule ödülü':'Macera ödülü',L=[B.prl?{k:'c',id:B.prl,n:1,isNew:true}:null,...rwG(B.g,B.pk,B.du),B.ss?{k:'ss',n:B.ss,el}:null,B.ks?{k:'ks',n:B.ks,el}:null,B.sup?{k:'sup',id:B.sup,n:1}:null];setTimeout(()=>rewardPop(tt,L),1100)}
   if(window.__updLater){window.__updLater=0;setTimeout(updShow,1500)}
 }
 // sahadaki canı bitmiş kartları kaldırır, desteden yenisini getirir; savaş bittiyse true
@@ -2990,7 +3032,7 @@ function renderRules(){
   <p><b>Savaş:</b> Elinde en fazla <code>${BAT.hand}</code> kart, sahada <code>${BAT.field}</code> yaratık olur. Kart oynadıkça desteden yenisi gelir. İki tarafın da <code>${BAT.lives}</code> canı var: yenilen yaratık 1 can götürür (EX 2, Ezeli 3). Canları bitiren kazanır. Toplam süre <code>${BAT.time/60}</code> dakika; süre dolarsa canı çok olan, eşitse daha çok hasar veren kazanır.</p>
   <p>Sırayla birer saldırı yapılır. Saldıran kart normalde ilk saldırısıyla vurur. Sahada bir tur saldırmadan bekleyen kart <b>dolar</b> ve sonraki vuruşunu güçlü ikinci saldırısıyla yapar (yarı dolu kartın alt kenarı, tam dolu kartın bütün çerçevesi parlar).</p>
   <p><b>Destek kartları</b> ödüllerden gelir, turda 1 tane oynanır: tür taşları (Ateş Taşı, Su İncisi, Toprak Taşı, Hava Tüyü, Işık Kristali, Gölge Taşı, <b>Metal Taşı</b>, <b>Zehir Şişesi</b>) aynı türden bir yaratığa +30 can ve +10 hasar verir; <b>Evrim Taşı</b> temel bir yaratığı yenilene kadar evrimleştirir (evrimi koleksiyonunda olmalı).</p>
-  <p>Zayıflık: hasar <code>×${WEAK}</code>. Direnç: hasar <code>−20</code> (en az 10 geçer). Bağışık: hiç hasar almaz. Tablo Seri 2 türleri <b>Metal</b> ve <b>Zehir</b> dahil 8 türü gösterir:</p>${typeChart()}
+  <p>Zayıflık: hasar <code>×${WEAK}</code>. Direnç: hasar <code>−20</code> (en az 10 geçer). Bağışık: hiç hasar almaz. Tablo <b>Metal</b> ve <b>Zehir</b> dahil 8 türü gösterir:</p>${typeChart()}
   <p><b>Tür yetenekleri</b> her kartın kendisindedir ve evrimle güçlenir (Temel / 1. evrim / 2. evrim; Efsanevi ve Kadim 2. evrim sayılır). Kötü etkiler (yanık, zehir, kanama) sahibinin tur başında hasar verir:</p><div class="scroll"><table><tr><th>Tür</th><th>Yetenek</th><th>Değer</th></tr><tr><td>Toprak</td><td style="white-space:normal">Canı fazla, saldırısı düşük</td><td>can +%${Math.round((EA.hp-1)*100)}, saldırı −%${Math.round((1-EA.at)*100)}</td></tr><tr><td>Su</td><td style="white-space:normal">Kendi tur başında yanındaki kendi kartlarına can</td><td>+${TV.water.join('/')}</td></tr><tr><td>Ateş</td><td style="white-space:normal">Vurunca diğer rakip kartlara sıçrama hasarı</td><td>${TV.fire.join('/')}</td></tr><tr><td>Zehir</td><td style="white-space:normal">Vurduğu karta 2 tur zehir; zehirli kart ölürse zehir bir kez yanındaki karta bulaşır</td><td>${TV.poison.join('/')}</td></tr><tr><td>Metal</td><td style="white-space:normal">Vurduğu karta 2 tur kanama</td><td>${TV.metal.join('/')}</td></tr><tr><td>Gölge</td><td style="white-space:normal">Vurduğu kartın kötü etkileri 2 tur artar</td><td>×${SHM.join('/')}</td></tr><tr><td>Işık</td><td style="white-space:normal">Tur başında kendi kartlarının her kötü etkisini bu ihtimalle siler</td><td>%${LIP.join('/')}</td></tr><tr><td>Hava</td><td style="white-space:normal">İkinci vuruş ihtimali; vuruş başı hasar</td><td>%${AIRP.join('/')} · %${AIRD.map(x=>x*100).join('/')}</td></tr></table></div><p>Efektler: <b>yanma</b> (vurulan kart, sahibinin sonraki 2 turunun başında ${FXV.burn} hasar alır), <b>sıçrama</b> (rakibin sahadaki diğer kartlarına ${FXV.splash}), <b>iyileşme</b> (saldıran ${FXV.heal} can kazanır), <b>yazı-tura</b> (%50 ihtimalle +${FXV.coin}), <b>geri tepme</b> (saldıran kendine ${FXV.recoil} hasar verir).</p>
   <p><b>Arena rakipleri:</b> Bronz ve Gümüş ligde rakipler sadece Yaygın kart kullanır; lig yükseldikçe rakipler güçlenir. Üst üste 3 yenilgiden sonra bir sonraki rakip daha kolay olur.</p>
   <p><b>Otomatik oynama:</b> Sıra sendeyken 15 saniye hamle yapmazsan oyun senin yerine oynar. Savaştaki <b>Otomatik</b> düğmesiyle savaşın tamamını otomatik oynatabilirsin.</p>
@@ -2998,16 +3040,16 @@ function renderRules(){
   <h3>Yetenek Arenası</h3><p>Arena ekranındaki Yetenek Arenası modunda bazı kartların anahtar kelimeleri çalışır: 🛡️ Kalkan, 🏰 Nöbetçi, 🐾 Pusu, 💀 Son Nefes, 🥚 Çağırma, 🔗 Bağ, 🤫 Sessizlik. Bir kartın kelimesi kart detayında yazar ve evrimleşince de kalır. Bu modda kelimeli kartların canı ya da hasarı %10 düşüktür. Ödüller normal arenayla aynıdır.</p><h3>Özel kural</h3><p>Arenada 3 günde bir değişen, isteğe bağlı bir kural modu vardır (saat 03:00'te yenilenir). Normal SAVAŞ düğmesi kuralsız oynar; Arena ekranındaki <b>Bu kuralla savaş</b> düğmesi o dönemin kuralıyla oynar: bir türün %20 güçlendiği dönem, sadece Yaygın ve Nadir yaratıkların oynandığı dönem, canların %30 fazla olduğu dönem, herkesin dolu saldırıyla başladığı dönem ya da Efsanevi, Kadim ve Ezeli kartların oynanmadığı dönem. Kupa ve ödüller normal arenayla aynıdır. Macera, kule ve arkadaş maçları etkilenmez.</p><h3>Ligler</h3><div class="box scroll"><table><tr><th>Lig</th><th>Kupa</th><th>Ek altın</th><th>Rakip güçlenme</th><th>İlk ulaşma ödülü</th></tr>${LEAGUES.map(l=>`<tr><td>${l.n}</td><td>${l.min}+</td><td>+${l.gold}</td><td>%${Math.round(l.up*100)}</td><td>${l.reward?l.reward+' paket':'-'}</td></tr>`).join('')}</table><p>Galibiyet <code>+${TROPHY.win}</code>, mağlubiyet <code>${TROPHY.loss}</code> kupa. Bir lige ulaştıktan sonra o ligin tabanının altına düşülmez. Rakip güçlenme: rakibin her kartının bir üst nadirlikten gelme ihtimali.</p></div>
   <h3>4. Ekonomi</h3>
   <div class="box scroll"><table><tr><th></th>${RAR.map(r=>`<th>${r.n}</th>`).join('')}</tr><tr><td>Kopya → toz</td>${RAR.map(r=>`<td>${r.dust}</td>`).join('')}</tr><tr><td>Üretim bedeli</td>${RAR.map(r=>`<td>${r.craft}</td>`).join('')}</tr><tr><td>Setteki adet</td>${POOL.map(p=>`<td>${p.length}</td>`).join('')}</tr></table>
-  <p>Paket fiyatları: Seri 1 <code>${MR.packCost(1)}</code>, Seri 2 <code>${MR.packCost(2)}</code>, Seri 3 <code>${MR.packCost(3)}</code> altın. Galibiyet <code>${ECON.win}</code>, mağlubiyet <code>${ECON.loss}</code> altın. Başlangıçta ${ECON.startGold} altın ve ${ECON.freePacks} ücretsiz paket verilir. Her <code>6 saatte</code> 1 hediye paketi birikir (en fazla ${GIFT.max}); Paketler ekranından alınır. Her 3 arena galibiyetinde bir zafer sandığı açılır. <b>Kadim kartlar:</b> her Efsanevi'nin bir Kadim hali vardır. Bölgenin macerasını bitirip Kadim boss'u yenince, Efsanevi'nin kart detayından 3 kopya ve 1500 tozla açılır. Kadim kartlar 7 puan tutar, özel yetenekleri vardır; yenilince sahibi 1 kart daha kaybeder. Her gün 3 <b>günlük görev</b> gelir (gece yarısı yenilenir); üçünü de bitirince +1 paket. <b>Macera</b> modunda 6 bölge ve 30 bölüm var; her bölgenin 5. bölümü boss'tur, ilk geçişte altın, toz ve boss'larda paket verir.</p></div>
+  <p>Paket fiyatları: Seri 1 <code>${MR.packCost(1)}</code>, Seri 2 <code>${MR.packCost(2)}</code> altın. Galibiyet <code>${ECON.win}</code>, mağlubiyet <code>${ECON.loss}</code> altın. Başlangıçta ${ECON.startGold} altın ve ${ECON.freePacks} ücretsiz paket verilir. Her <code>6 saatte</code> 1 hediye paketi birikir (en fazla ${GIFT.max}); Paketler ekranından alınır. Her 3 arena galibiyetinde bir zafer sandığı açılır. <b>Kadim kartlar:</b> her Efsanevi'nin bir Kadim hali vardır. Bölgenin macerasını bitirip Kadim boss'u yenince, Efsanevi'nin kart detayından 3 kopya ve 1500 tozla açılır. Kadim kartlar 7 puan tutar, özel yetenekleri vardır; yenilince sahibi 1 kart daha kaybeder. Her gün 3 <b>günlük görev</b> gelir (gece yarısı yenilenir); üçünü de bitirince +1 paket. <b>Macera</b> modunda 6 bölge ve 30 bölüm var; her bölgenin 5. bölümü boss'tur, ilk geçişte altın, toz ve boss'larda paket verir.</p></div>
   <h3>Kart çeşitleri</h3><div class="box">
-   <p><b>✦ Holo:</b> sadece görünüm. Güç vermez, Seri 1 ve Seri 2 kartlarında çıkar. Kart detayından holo görünümü açıp kapatabilirsin.</p>
-   <p><b>✨ Parlak:</b> yaratığın kendisi parlar. Normal kartından <code>%${Math.round((MR.PRL_MUL-1)*100)}</code> daha fazla can ve saldırı verir. Ayrı bir kart sayılır, kendi evrim çizgisi vardır. Asıl kaynağı kulelerin boss katlarıdır; Seri 3 paketinde en nadir kart <code>%${MR.PRL_PACK*100}</code> ihtimalle Parlak çıkar.</p>
+   <p><b>✦ Holo:</b> sadece görünüm. Güç vermez, Seri 1 kartlarında çıkar. Kart detayından holo görünümü açıp kapatabilirsin.</p>
+   <p><b>✨ Parlak:</b> yaratığın kendisi parlar. Normal kartından <code>%${Math.round((MR.PRL_MUL-1)*100)}</code> daha fazla can ve saldırı verir. Ayrı bir kart sayılır, kendi evrim çizgisi vardır. Asıl kaynağı kulelerin boss katlarıdır; Seri 2 paketinde en nadir kart <code>%${MR.PRL_PACK*100}</code> ihtimalle Parlak çıkar.</p>
    <p><b>${KDI}Kadim:</b> Efsanevi kartın en güçlü hali. Kart detayındaki <b>Kadim</b> bölümünden tozla açılır, sahaya inince özel bir yetenek kullanır ve yenilince 2 can götürür.</p>
-   <p><b>Seri 3:</b> sadece normal ve Parlak kartlar vardır, Holo yoktur. Seri 3 Efsanevilerinin Parlak sürümleri henüz yok.</p></div>
+   <p><b>Seri 2:</b> sadece normal ve Parlak kartlar vardır, Holo yoktur. Seri 2 Efsanevilerinin Parlak sürümleri henüz yok.</p></div>
   <h3>Kart seviyeleri</h3><div class="box"><p>Evrimi olmayan kartlar (son evrimler, Efsanevi, Kadim ve Parlak son evrimler) <code>+${MR.LV.max}</code> seviyeye kadar yükselir. Her seviye <code>+%${MR.LV.dmg*100}</code> saldırı ve <code>+%${MR.LV.hp*100}</code> can verir. Seviyeli kartın adının yanında renkli etiket görünür: +1–3 bronz, +4–6 gümüş, +7–9 altın, +10 gökkuşağı.</p>
    <p>Bedel kartın kendi türünden <b>ruh taşı</b> ve altındır; Efsanevi ve Kadim kartlar ayrıca <b>kadim taş</b> ister. Seviyeler sadece senin kartlarına (ve dostluk maçında arkadaşının kartlarına) uygulanır, botlar normal değerlerle oynar.</p>
    <div class="scroll"><table><tr><th>Seviye</th>${MR.LV.ss.map((_,i)=>`<th>+${i+1}</th>`).join('')}</tr><tr><td>Ruh taşı</td>${MR.LV.ss.map(v=>`<td>${v}</td>`).join('')}</tr><tr><td>Altın</td>${MR.LV.gold.map(v=>`<td>${v}</td>`).join('')}</tr><tr><td>Kadim taş*</td>${MR.LV.ks.map(v=>`<td>${v}</td>`).join('')}</tr></table></div><p>* sadece Efsanevi ve Kadim kartlar için.</p></div>
-  <h3>Tür kuleleri</h3><div class="box"><p>Her türün <code>${MR.TOWER.floors}</code> katlı bir kulesi var (Macera → Kuleler). Katları sırayla geçersin; her <code>${MR.TOWER.boss}</code>. katta o türün Seri 3 kartlarından bir <b>mini boss</b>, her <code>${MR.TOWER.big}</code>. katta bir <b>güçlü boss</b> (Efsanevi ya da Kadim) bekler. Rakip kartları seninkilerle aynı değerdedir; zorluk sadece deste kalitesinden ve rakibin daha az hata yapmasından gelir.</p>
+  <h3>Tür kuleleri</h3><div class="box"><p>Her türün <code>${MR.TOWER.floors}</code> katlı bir kulesi var (Macera → Kuleler). Katları sırayla geçersin; her <code>${MR.TOWER.boss}</code>. katta o türün Seri 2 kartlarından bir <b>mini boss</b>, her <code>${MR.TOWER.big}</code>. katta bir <b>güçlü boss</b> (Efsanevi ya da Kadim) bekler. Rakip kartları seninkilerle aynı değerdedir; zorluk sadece deste kalitesinden ve rakibin daha az hata yapmasından gelir.</p>
    <p><b>İlk geçiş ödülü:</b> o türün ruh taşı (kat yükseldikçe artar) ve altın. Mini boss katlarında 1 kadim taş ve <b>Parlak kart</b>; güçlü boss katlarında 3 kadim taş, 2 paket ve Parlak kart; zirvede 6 kadim taş ve 5 paket.</p>
    <p><b>Tekrar:</b> geçtiğin katları tekrar oynayabilirsin. Günde <code>${MR.TOWER.daily}</code> tekrar ödül verir (ruh taşının üçte biri, altının dörtte biri; boss katlarında %${MR.TOWER.ksRep*100} kadim taş ve %${MR.TOWER.prlRep*100} Parlak şansı).</p></div>
   <h3>Giriş ödülleri ve envanter</h3><div class="box"><p><b>30 günlük takvim:</b> her gün (Türkiye saatiyle) Paketler ekranından bir ödül alırsın. Kaçırdığın günler takvimi sıfırlamaz, kaldığın yerden devam eder. 30. gün büyük ödüldür (5 paket, 1000 altın ve Parlak kart); sonra takvim baştan başlar.</p>
@@ -3118,7 +3160,7 @@ document.addEventListener('pointerdown',e=>{if(e.target.closest('.btn,.tgo,nav b
 // dosyaları telefonda saklayan servis: içeriği değişen bir görsel/ses olursa ASSET_V artırılır
 // SÜRÜM KONTROLÜ: yeni sürüm yayınlanınca APP_V ve version.txt birlikte artırılır.
 // İnternet varken oyun arada bir version.txt'ye bakar; farklıysa üstte 'Yeni sürüm hazır · Yenile' çıkar (savaş sırasında beklenir).
-const APP_V='2026.11.29-1';
+const APP_V='2026.11.29-2';
 function verCheck(){if(window.claude||!navigator.onLine)return;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=(t||'').trim();if(/^[\w.-]{3,40}$/.test(t)&&t!==APP_V){window.__upd=t;updShow()}}).catch(()=>{})}
 function updShow(){if(!window.__upd||document.getElementById('updb'))return;if(B&&!B.over){window.__updLater=1;return}
@@ -3133,7 +3175,7 @@ const ASSET_V=14;try{if('serviceWorker' in navigator&&location.protocol==='https
   const own=ALLC().filter(c=>owned(c.id)).map(c=>c.id),rest=ALLC().map(c=>c.id).filter(id=>!own.includes(id));
   const L=[...own,...rest].map(id=>`img/t/${id}.webp`);
   L.push('img/back.webp','img/pack.webp','img/packbg.jpg','img/menubg.jpg','img/arena2.jpg','img/lgbg.jpg','img/fr_leg.webp','img/panel.webp','img/ic/chest.webp','img/ic/gift.webp','img/ic/legmed.webp');
-  ['fire','water','earth','air','light','shadow'].forEach(e=>['a','b','c'].forEach(v=>L.push(`img/fr_${e}_${v}.webp`)));L.push('img/pack2.webp','img/back2.webp');for(let k=0;k<LEAGUES.length;k++)L.push(`img/lg/${k}.webp`);
+  ['fire','water','earth','air','light','shadow'].forEach(e=>['a','b','c'].forEach(v=>L.push(`img/fr_${e}_${v}.webp`)));L.push('img/pack3.webp');for(let k=0;k<LEAGUES.length;k++)L.push(`img/lg/${k}.webp`);
   let i=0;const next=()=>{if(i>=L.length)return;const im=new Image();im.decoding='async';im.onload=im.onerror=()=>setTimeout(next,0);im.src=L[i++]};
   setTimeout(()=>{for(let k=0;k<5;k++)next()},150)})();
 
@@ -3190,7 +3232,7 @@ async function openProfile(name){if(window.claude)return;const ov=$('#ov');const
         ${rw?(a.done&&j.rel.self?(a.cl?`<small class="pfrw cl">✓ Alındı · ${rw}</small>`:`<button class="btn pfcl" data-acl="${a.id}">🎁 ${rw}</button>`):`<small class="pfrw">🎁 ${rw}</small>`):''}</div>`}).join('')}</div>`);
   const pa=$('#pfav');if(pa)pa.onclick=()=>openAvatarPick(j.av);{const pv=$('.pfava.me');if(pv)pv.onclick=()=>openAvatarPick(j.av)}
   ov.querySelectorAll('[data-acl]').forEach(b=>b.onclick=async()=>{b.disabled=true;
-    try{const r=await act('ach_claim',{id:b.dataset.acl});renderTop();toast('Ödül alındı: '+[r.f?r.f+' paket':'',r.g?r.g+' altın':''].filter(Boolean).join(' + '));openProfile()}
+    try{const r=await act('ach_claim',{id:b.dataset.acl});renderTop();openProfile();rewardPop('Başarım ödülü',rwG(r.g,r.f))}
     catch(e){toast(e.message);b.disabled=false}});
   const pf=$('#pffight');if(pf)pf.onclick=()=>friendBattle(j.name,pf);
   const pk=$('#pfdeck');if(pk)pk.onclick=()=>peekCards(j,'deck');const pc=$('#pfcards');if(pc)pc.onclick=()=>peekCards(j,'cards');
@@ -3237,11 +3279,12 @@ setInterval(()=>{const e=$('#sncd');if(!e)return;const J=window.__sn,ends=J?J.en
 async function seasonLoad(){if(!cloudOn())return null;window.__snT=Date.now();
   try{const j=await api('/api/season');window.__sn=j;
     if(j.reward||j.greward){applySrv(j.save);accRev(j.rev);renderTop()}
-    if(j.greward){const g=j.greward;setTimeout(()=>toast(`🌍 Genel sıralamada geçen sezon ${g.rank}. oldun: ${[g.pk?`+${g.pk} paket`:'',`+${g.g} altın`].filter(Boolean).join(' ')}`),j.reward?2500:0)}
+    if(j.greward){const g=j.greward;rewardPop('🌍 Genel sıralama ödülü',rwG(g.g,g.pk),`Geçen sezon genel sıralamada ${g.rank}. oldun`)}
     if(j.reward)seasonRewardPop(j.reward)
     else if(!B&&tab==='arena'&&!$('#ov').classList.contains('on'))renderArena();
     return j}catch(e){return null}}
-function seasonRewardPop(rw){const ov=$('#ov');ov.className='ov on';
+function seasonRewardPop(rw){rewardPop(`Sezon bitti! ${rw.top?['🥇','🥈','🥉'][rw.rank-1]:'🎖️'}`,rwG(rw.g,rw.pk),(rw.top?`Geçen sezon ${rw.rank}. oldun!`:`Geçen sezon ${rw.rank}. sırada bitirdin. Katılım ödülü.`));if(!B&&tab==='arena')renderArena()}
+function seasonRewardPopOld(rw){const ov=$('#ov');ov.className='ov on';
   ov.innerHTML=`<div class="fp setp frp snpop"><div class="sth"><b>Sezon bitti!</b></div>
     <div class="snbig">${rw.top?['🥇','🥈','🥉'][rw.rank-1]:'🎖️'}</div>
     <p class="snttl">${rw.top?`Geçen sezon ${rw.rank}. oldun!`:`Geçen sezon ${rw.rank}. sırada bitirdin`}</p>
@@ -3272,7 +3315,7 @@ async function openSeason(view){const ov=$('#ov');ov.className='ov on';view=view
       <div class="nm"><b data-prof="${escH(r.name)}">${escH(r.name)}${r.me?' (sen)':''}</b><small>${pl?`${r.wins} G · ${r.losses} M`:'Bu sezon oynamadı'}</small></div><b class="snpt">${r.pts}</b></div>`}).join('')}</div>
     <p class="frh">Sezon sonu ödülleri</p>
     <div class="frl snrw">${j.rewards.map((w,i)=>`<div class="frd">${md[i]} <b>${i+1}.</b> ${w.pk} paket + ${w.g} altın</div>`).join('')}<div class="frd">🎖️ Oynayan herkes: ${j.part.g} altın</div></div>
-    <p class="sionote">Puan = bu hafta arenada kazandığın net kupa, eşitlikte galibiyet sayısı. Sezon her pazartesi 00:00'da biter. İlk 3 ödülü için en az ${j.minPlayers} kişinin oynaması gerekir (şu an ${act}). Ödülünü yeni sezonda oyuna girince alırsın.</p>`);bindTabs()}
+    <p class="sionote">Puan = bu hafta arenada kazandığın net kupa, eşitlikte galibiyet sayısı. Sezon her pazar 07:00'de biter. İlk 3 ödülü için en az ${j.minPlayers} kişinin oynaması gerekir (şu an ${act}). Ödülünü yeni sezonda oyuna girince alırsın.</p>`);bindTabs()}
 function clanCard(){if(window.claude)return '';const a=accGet(),n=window.__clBd||0,cn=window.__clName;
   return `<button class="frc" id="clbtn"><img class="fri" src="img/ic/clan.webp" alt="" onerror="this.outerHTML='<span class=&quot;fri fre&quot;>🛡️</span>'"><b>Klan</b><small>${a.user?(cn?escH(cn):'Klan kur ya da katıl'):'Giriş yapınca açılır'}</small>${n?`<span class="frbd">${n}</span>`:''}</button>`}
 // rozetler: arkadaşlık istekleri (Arkadaşlar), klan katılım istekleri ve sana gelen bağışlar (Klan)
@@ -3421,7 +3464,7 @@ async function openInbox(){const ov=$('#ov');ov.className='ov on';
   ov.querySelectorAll('[data-ibca]').forEach(b=>b.onclick=()=>post(b,'/api/clan/invite_accept',{name:b.dataset.ibca},b.dataset.ibca+' klanına katıldın'));
   ov.querySelectorAll('[data-ibcd]').forEach(b=>b.onclick=()=>post(b,'/api/clan/invite_decline',{name:b.dataset.ibcd}));
   ov.querySelectorAll('[data-ibag]').forEach(b=>b.onclick=async()=>{b.disabled=true;
-    try{const r=await api('/api/gift/claim',{m:'POST',b:{id:+b.dataset.ibag},retry:true});applySrv(r.save);accRev(r.rev);toast('Hediye alındı: '+giftTxt(r.p));renderTop()}
+    try{const r=await api('/api/gift/claim',{m:'POST',b:{id:+b.dataset.ibag},retry:true});applySrv(r.save);accRev(r.rev);renderTop();{const P=r.p||{};rewardPop('Yönetici hediyesi',[...rwG(P.gold,P.free,P.dust),{k:'tr',n:P.trophy},...Object.entries(P.cards||{}).filter(([k,n])=>n>0).map(([k,n])=>({k:'c',id:+k||k,n})),...Object.entries(P.sup||{}).filter(([k,n])=>n>0).map(([k,n])=>({k:'sup',id:k,n}))])}}
     catch(e){toast(e.message)}frBadge();re()})}
 const giftTxt=P=>[P.gold&&`${P.gold} altın`,P.dust&&`${P.dust} toz`,P.free&&`${P.free} paket`,P.trophy&&`${P.trophy} kupa`,
   ...Object.entries(P.cards||{}).map(([k,n])=>`${n}× ${BY[k]?BY[k].name:'kart'}`),...Object.entries(P.sup||{}).map(([k,n])=>`${n}× ${k==='evo'?'evrim':k} destek`)].filter(Boolean).join(', ')||'—';
@@ -3803,7 +3846,7 @@ function dqBox(){const q=dqList(),all=q.l.every(m=>m.c);
   <div class="dqi bonus${q.bonus?' done':all?' rdy':''}"><span class="dqe"><img src="img/ic/pack.webp" alt=""></span><div class="dqt"><span>Üç görevi de tamamla</span></div><div class="dqr">${q.bonus?'<b class="ok">✓</b>':all?'<button class="gbtn sm" data-dq="b">Al</button>':''}<em>+${DQB.free} paket · destek</em></div></div></div>`}
 function bindDq(){document.querySelectorAll('[data-dq]').forEach(b=>b.onclick=async()=>{const j=b.dataset.dq;b.disabled=true;let r;
   try{r=await act('dq',{j:j==='b'?'b':+j})}catch(e){toast(e.message);render();return}
-  if(r.bonus){SFX.chest();toast(`+${r.free} ücretsiz paket · +1 ${SUPN[r.sup]}`)}else{SFX.coins();toast(`+${r.g} altın${r.d?` · +${r.d} toz`:''}`)}
+  if(r.bonus)rewardPop('Günlük görevler tamam!',[{k:'pk',n:r.free},{k:'sup',id:r.sup,n:1}]);else rewardPop('Görev ödülü',rwG(r.g,0,r.d))
   render()})}
 
 /* ---------- RUH TAŞI · KADİM TAŞ ---------- */
@@ -3820,7 +3863,7 @@ function loginBox(){if(!cloudOn()&&!window.claude)return'';const L=S.lgn||{d:0,c
 function lgTxt(r){const o=[];if(r.pk)o.push(`+${r.pk} paket`);if(r.g)o.push(`+${r.g} altın`);if(r.d)o.push(`+${r.d} toz`);if(r.sup)o.push(`+1 ${SUPN[r.sup]}`);
   if(r.ss)o.push(`+${r.ss.n} ${T[r.ss.el].n} ruh taşı`);if(r.ks)o.push(`+${r.ks.n} ${T[r.ks.el].n} kadim taşı`);if(r.prl)o.push(`✦ Parlak ${BY[r.prl].name}`);return o.join(' · ')}
 function bindLogin(){const b=$('#lgclaim');if(!b)return;b.onclick=async()=>{b.disabled=true;let r;try{r=await act('login')}catch(e){toast(e.message);renderPack();return}
-  SFX.chest();toast(`Gün ${r.day}: ${lgTxt(r)}`);if(r.day===30)vConfetti();renderTop();renderPack()}}
+  renderTop();renderPack();rewardPop(`Giriş ödülü · Gün ${r.day}`,[...rwG(r.g,r.pk,r.d),r.sup?{k:'sup',id:r.sup,n:1}:null,r.ss?{k:'ss',n:r.ss.n,el:r.ss.el}:null,r.ks?{k:'ks',n:r.ks.n,el:r.ks.el}:null,r.prl?{k:'c',id:r.prl,n:1}:null]);if(r.day===30)vConfetti()}}
 /* ---------- SEVİYE ---------- */
 function lvBox(c){const L=MR.lvOf(S,c.id),C=MR.lvCost(c,L),cur=MR.lvCard(c,L),nx=C?MR.lvCard(c,L+1):null,dm=x=>x.atks.map(a=>a.dmg).join(' / ');
   const pips=`<div class="lvpips">${[...Array(MR.LV.max)].map((_,k)=>`<i class="${k<L?'on':''}"></i>`).join('')}</div>`;
@@ -3858,7 +3901,7 @@ const advSw=()=>`<div class="psets"><button class="chip${advView==='adv'?' on':'
 function bindAdvSw(){document.querySelectorAll('[data-av]').forEach(b=>b.onclick=()=>{advView=b.dataset.av;renderAdv();scrollTo(0,0)})}
 const twOpen={};
 function renderTowers(keep){const y=scrollY;const el=twSel,done=MR.twDone(S,el),F=MR.TOWER.floors;
-  $('#main').innerHTML=`<h2>Macera</h2>${advSw()}<p class="sub">Her türün ${F} katlı bir kulesi var. Katları geçerek o türün <b>ruh taşlarını</b> topla. Her 5 katta bir Seri 3 <b>mini boss</b>, her 25 katta bir <b>güçlü boss</b> bekler; boss'lardan <b>kadim taş</b> ve <b>Parlak kart</b> düşer. Taşlarla son evrim kartlarının seviyesini yükseltirsin.</p>
+  $('#main').innerHTML=`<h2>Macera</h2>${advSw()}<p class="sub">Her türün ${F} katlı bir kulesi var. Katları geçerek o türün <b>ruh taşlarını</b> topla. Her 5 katta bir Seri 2 <b>mini boss</b>, her 25 katta bir <b>güçlü boss</b> bekler; boss'lardan <b>kadim taş</b> ve <b>Parlak kart</b> düşer. Taşlarla son evrim kartlarının seviyesini yükseltirsin.</p>
   <div class="twtabs">${ELS.map(e=>`<button class="twt${e===el?' on':''}" data-te="${e}" style="--ac:${AUC[e]}">${icon(e)}<small>${MR.twDone(S,e)}/${F}</small></button>`).join('')}</div>
   <div class="fp twinfo" style="--ac:${AUC[el]}"><b>${MR.T_N[el]} Kulesi</b><div class="twres"><span>${gem(el)}<b>${ssN(el)}</b> ruh taşı</span><span>${gem(el,'ks')}<b>${ksN(el)}</b> kadim taş</span></div><small>Geçilmiş katlar tekrar oynanabilir · bugün kalan tekrar ödülü: ${MR.twLeft(S,Date.now())}/${MR.TOWER.daily}</small></div>
   <div class="tower" style="--ac:${AUC[el]};--twbg:url(img/tw/${el}.webp)">${[...Array(F/10)].map((_,gi)=>{const g=F/10-1-gi,lo=g*10,hi=lo+9,dn=Math.max(0,Math.min(10,done-lo)),open=twOpen[el]!=null?twOpen[el]===g:(done>=lo&&done<=hi)||(done>=F&&g===F/10-1),bigF=(()=>{for(let f=lo;f<=hi;f++)if(MR.twBig(f))return MR.towerStage(el,f);return null})(),lock=done<lo;
@@ -3897,11 +3940,11 @@ async function cbView(el){if(!el)return;let j;try{j=await api('/api/clan/boss')}
    ${j.killed?`<div class="cbkill">🏆 Boss yenildi!</div>${j.list.some(x=>x.me)?(j.claimed?'<p class="cbnote">Ödülünü aldın ✓</p>':`<button class="btn cbgo" data-cbc="${j.w}">Ödülü al</button>`):'<p class="cbnote">Bu boss\'a hasar vermediğin için ödül yok.</p>'}`
     :`<button class="btn cbgo" id="cbgo"${j.left>0?'':' disabled'}>${j.left>0?`Saldır · ${j.left}/${MR.CB.daily} deneme`:'Bugünkü denemeler bitti'}</button><p class="cbnote">Her deneme bir savaş: verdiğin hasar klanın ortak canından düşer (en fazla ${MR.CB.cap}). Arena desteni kullanırsın.</p>`}
   </div>
-  <div class="cbrw"><b>Boss yenilince</b><span>Hasar veren herkese: ${R.g.toLocaleString('tr')} altın · ${R.free} paket · ${R.ks} kadim taş</span><span>🥇 1. ek: ${T[0].g.toLocaleString('tr')} altın · ${T[0].free} paket</span><span>🥈🥉 2. ve 3. ek: ${T[1].g} altın · ${T[1].free} paket</span></div>
+  <div class="cbrw"><b>Boss yenilince</b><span>Hasar veren herkese: ${R.g.toLocaleString('tr')} altın · ${R.free} paket · ${R.ks} kadim taş</span><span>🥇 1. ek: <b>1 Efsanevi kart</b> · ${T[0].g.toLocaleString('tr')} altın · ${T[0].free} paket</span><span>🥈 2. ek: ${T[1].g.toLocaleString('tr')} altın · ${T[1].free} paket · ${T[1].ks} kadim taş</span><span>🥉 3. ek: ${T[2].g} altın · ${T[2].free} paket · ${T[2].ks} kadim taş</span></div>
   <p class="frh">Hasar sıralaması</p>
   ${j.list.length?`<div class="frl">${j.list.map((x,i)=>`<div class="frr${x.me?' me':''}"><span class="rk">${i+1}</span><div class="nm"><b>${escH(x.name)}</b><small>${Math.round(x.dmg/j.max*100)}% boss canı</small></div><b class="cbd">${x.dmg.toLocaleString('tr')}</b></div>`).join('')}</div>`:'<p class="frem">Henüz kimse saldırmadı. İlk darbeyi sen vur!</p>'}`;
   const g=$('#cbgo');if(g)g.onclick=async()=>{g.disabled=true;try{await startBattle(null,null,null,'cb')}finally{if(!B)g.disabled=false}};
-  el.querySelectorAll('[data-cbc]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{const r=await act('cboss_claim',{w:+b.dataset.cbc});renderTop();toast(`Boss ödülü: +${r.g.toLocaleString('tr')} altın · +${r.free} paket · +${r.ks} kadim taş${r.rank?` (${r.rank}. sıra bonusu!)`:''}`);vConfetti()}catch(e){toast(e.message)}cbView(el)})}
+  el.querySelectorAll('[data-cbc]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{const r=await act('cboss_claim',{w:+b.dataset.cbc});renderTop();rewardPop('Klan Boss\'u ödülü',[r.card?{k:'c',id:r.card,n:1,isNew:r.isNew}:null,...rwG(r.g,r.free),{k:'ks',n:r.ks,el:r.el}],r.rank?`Hasar sıralamasında ${r.rank}. oldun!${r.card?' Efsanevi kart kazandın.':''}`:'Boss\'a hasar verdiğin için');vConfetti()}catch(e){toast(e.message)}cbView(el)})}
 function cbEnd(){return `<div class="endb ${B.dmgSent>0?'w':'l'}"><div class="ent">${B.bossKill?'Boss yenildi!':'Boss\'a '+(B.dmgSent||0)+' hasar'}</div>${B.why?`<small class="ewhy">${B.why}</small>`:''}
   <div class="enr"><span><img src="img/ic/gold.webp" alt="">+${B.g||0}</span></div>${B.bossHp!=null?`<div class="cbhp sm"><i style="width:${B.bossHp/B.bossMax*100}%"></i><span>Klan boss'u: ${B.bossHp.toLocaleString('tr')} / ${B.bossMax.toLocaleString('tr')}</span></div>`:''}
   <button class="btn" id="cbback">Klana dön</button></div>`}
