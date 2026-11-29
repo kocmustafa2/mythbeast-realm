@@ -944,7 +944,14 @@ function cleanPayload(p) {
   p = p && typeof p === 'object' ? p : {};
   const o = { gold: nInt(p.gold, -1e7, 1e7), dust: nInt(p.dust, -1e7, 1e7), free: nInt(p.free, -1000, 1000), trophy: nInt(p.trophy, -1e5, 1e5), cards: {}, sup: {} };
   for (const [k, v] of Object.entries(p.cards || {})) if (MR.BY[k] && !EZ_IDS.has(String(k))) { const n = nInt(v, -99, 99); if (n) o.cards[k] = n; }
-  for (const [k, v] of Object.entries(p.sup || {})) if (MR.SUPK.includes(k)) { const n = nInt(v, -99, 99); if (n) o.sup[k] = n; }
+  for (const [k, v] of Object.entries(p.sup || {})) if (MR.SUPK.includes(k)) { const n = nInt(v, -999, 999); if (n) o.sup[k] = n; }
+  // ruh taşı / kadim taş (türe göre, ekle-çıkar), XP (ekle); seviye, kart seviyesi ve kule katı ise doğrudan AYARLANIR
+  o.ss = {}; o.ks = {}; o.lv = {}; o.tw = {};
+  for (const [k, v] of Object.entries(p.ss || {})) if (MR.ELS.includes(k)) { const n = nInt(v, -1e5, 1e5); if (n) o.ss[k] = n; }
+  for (const [k, v] of Object.entries(p.ks || {})) if (MR.ELS.includes(k)) { const n = nInt(v, -1e4, 1e4); if (n) o.ks[k] = n; }
+  for (const [k, v] of Object.entries(p.lv || {})) if (MR.lvable(MR.BY[k])) o.lv[k] = nInt(v, 0, MR.LV.max);
+  for (const [k, v] of Object.entries(p.tw || {})) if (MR.ELS.includes(k)) o.tw[k] = nInt(v, 0, MR.TOWER.floors);
+  o.xp = nInt(p.xp, -1e7, 1e7); if (p.lvl != null && p.lvl !== '') o.lvl = nInt(p.lvl, 1, 200);
   return o;
 }
 function applyGift(st, P) {
@@ -953,11 +960,20 @@ function applyGift(st, P) {
   st.owned = st.owned || {};
   for (const [k, n] of Object.entries(P.cards)) { const v = Math.max(0, (st.owned[k] || 0) + n); if (v) st.owned[k] = v; else delete st.owned[k]; }
   st.sup = st.sup || {};
-  for (const [k, n] of Object.entries(P.sup)) st.sup[k] = Math.max(0, (st.sup[k] || 0) + n);
+  for (const [k, n] of Object.entries(P.sup || {})) st.sup[k] = Math.max(0, (st.sup[k] || 0) + n);
+  st.ss = st.ss || {}; st.ks = st.ks || {};
+  for (const [k, n] of Object.entries(P.ss || {})) st.ss[k] = Math.max(0, (st.ss[k] || 0) + n);
+  for (const [k, n] of Object.entries(P.ks || {})) st.ks[k] = Math.max(0, (st.ks[k] || 0) + n);
+  if (P.lv && Object.keys(P.lv).length) { st.lv = st.lv || {}; for (const [k, n] of Object.entries(P.lv)) { if (n > 0) st.lv[k] = n; else delete st.lv[k]; } }
+  if (P.tw && Object.keys(P.tw).length) { st.tw = st.tw || {}; for (const [k, n] of Object.entries(P.tw)) st.tw[k] = n; }
+  if (P.xp) st.xp = Math.max(0, (st.xp || 0) + P.xp);
+  if (P.lvl) { st.lvl = P.lvl; st.xp = 0; }
   return P;
 }
-const payloadTxt = P => [P.gold && `${P.gold} altın`, P.dust && `${P.dust} toz`, P.free && `${P.free} paket`, P.trophy && `${P.trophy} kupa`,
-  ...Object.entries(P.cards).map(([k, n]) => `${n}× ${MR.BY[k].name || k}`), ...Object.entries(P.sup).map(([k, n]) => `${n}× destek:${k}`)].filter(Boolean).join(', ');
+const payloadTxt = P => [P.gold && `${P.gold} altın`, P.dust && `${P.dust} toz`, P.free && `${P.free} paket`, P.trophy && `${P.trophy} kupa`, P.xp && `${P.xp} XP`, P.lvl && `seviye=${P.lvl}`,
+  ...Object.entries(P.cards || {}).map(([k, n]) => `${n}× ${MR.BY[k].name || k}`), ...Object.entries(P.sup || {}).map(([k, n]) => `${n}× destek:${k}`),
+  ...Object.entries(P.ss || {}).map(([k, n]) => `${n}× ruh taşı:${k}`), ...Object.entries(P.ks || {}).map(([k, n]) => `${n}× kadim taş:${k}`),
+  ...Object.entries(P.lv || {}).map(([k, n]) => `${MR.BY[k].name}+${n}`), ...Object.entries(P.tw || {}).map(([k, n]) => `kule ${k}=${n}`)].filter(Boolean).join(', ');
 async function adminApi(req, env, db, path, method, me) {
   const target = async u => { const o = await db.prepare('SELECT id, name, banned, created FROM users WHERE ukey = ?').bind(ukeyOf(String(u || ''))).first(); if (!o) throw uerr('Oyuncu bulunamadı.', 404); return o; };
   try {
@@ -981,7 +997,7 @@ async function adminApi(req, env, db, path, method, me) {
       const econ = (await db.prepare('SELECT t, a, gold_before, gold_after, advC_before, advC_after, free_before, free_after, note FROM econ_log WHERE user_id = ? ORDER BY id DESC LIMIT 40').bind(o.id).all()).results || [];
       const gifts = (await db.prepare('SELECT id, msg, payload, t, claimed FROM admin_gifts WHERE user_id = ? ORDER BY t DESC LIMIT 10').bind(o.id).all()).results || [];
       return json({ name: o.name, banned: !!o.banned, created: o.created, sum: st && { gold: st.gold, dust: st.dust, free: st.free, trophy: st.trophy, lvl: st.lvl, xp: st.xp,
-        advC: st.advC, advN: MR.ADV_N, col: Object.keys(st.owned || {}).filter(k => st.owned[k] > 0).length, cards: st.owned, sup: st.sup, wins: st.wins, losses: st.losses },
+        advC: st.advC, advN: MR.ADV_N, col: Object.keys(st.owned || {}).filter(k => st.owned[k] > 0).length, cards: st.owned, sup: st.sup, wins: st.wins, losses: st.losses, ss: st.ss || {}, ks: st.ks || {}, tw: st.tw || {}, lv: st.lv || {} },
         matches, econ, gifts: gifts.map(g => ({ ...g, payload: JSON.parse(g.payload) })) });
     }
     if (path === '/api/admin/edit' && method === 'POST') {
@@ -989,6 +1005,12 @@ async function adminApi(req, env, db, path, method, me) {
       let note;
       const m = await mutateState(db, env, o.id, st => {
         if (b.op === 'adv') { const v = nInt(b.advC, 0, MR.ADV_N); note = `macera ${st.advC} → ${v}`; st.advC = v; return v; }
+        // hazır işlemler: 'fill' her şeyi bol yapar (taşlar, destekler, altın, toz, paket), 'lvmax' sahip olunan bütün son evrim kartlarını +10 yapar
+        if (b.op === 'fill') { st.gold = Math.max(st.gold || 0, 1e6); st.dust = Math.max(st.dust || 0, 1e6); st.free = Math.max(st.free || 0, 500);
+          st.ss = st.ss || {}; st.ks = st.ks || {}; st.sup = st.sup || {}; for (const e of MR.ELS) { st.ss[e] = Math.max(st.ss[e] || 0, 9999); st.ks[e] = Math.max(st.ks[e] || 0, 999); }
+          for (const k of MR.SUPK) st.sup[k] = Math.max(st.sup[k] || 0, 99); note = 'hepsini doldur'; return 1; }
+        if (b.op === 'lvmax') { st.lv = st.lv || {}; let n = 0; for (const k of Object.keys(st.owned || {})) if (st.owned[k] > 0 && MR.lvable(MR.BY[k])) { st.lv[k] = MR.LV.max; n++; } note = `${n} kart +${MR.LV.max}`; return n; }
+        if (b.op === 'twmax') { st.tw = st.tw || {}; for (const e of MR.ELS) st.tw[e] = MR.TOWER.floors; note = 'bütün kuleler tamam'; return 1; }
         const P = cleanPayload(b.p); note = payloadTxt(P) || 'değişiklik yok'; return applyGift(st, P);
       });
       await econLog(db, o.id, 'admin', m.before, econSnap(m.st), `admin (${me.name}): ${note}`);
@@ -1017,6 +1039,8 @@ async function adminApi(req, env, db, path, method, me) {
       for (const k of ['gold', 'dust', 'free', 'trophy']) P[k] = Math.max(0, P[k]);
       for (const k of Object.keys(P.cards)) if (P.cards[k] < 0) delete P.cards[k];
       for (const k of Object.keys(P.sup)) if (P.sup[k] < 0) delete P.sup[k];
+      for (const g of ['ss', 'ks']) for (const k of Object.keys(P[g])) if (P[g][k] < 0) delete P[g][k];
+      P.lv = {}; P.tw = {}; delete P.lvl; P.xp = Math.max(0, P.xp);   // hediyede sadece eklenebilen şeyler
       const msg = String(b.msg || '').trim().slice(0, 200) || 'Yönetici hediyesi';
       if (!payloadTxt(P)) throw uerr('Hediye boş.');
       const r = await db.prepare('INSERT INTO admin_gifts (user_id, msg, payload, t) VALUES (?, ?, ?, ?) RETURNING id').bind(o.id, msg, JSON.stringify(P), Date.now()).first();

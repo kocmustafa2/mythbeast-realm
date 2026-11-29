@@ -3241,7 +3241,7 @@ document.addEventListener('pointerdown',e=>{if(e.target.closest('.btn,.tgo,nav b
 // dosyaları telefonda saklayan servis: içeriği değişen bir görsel/ses olursa ASSET_V artırılır
 // SÜRÜM KONTROLÜ: yeni sürüm yayınlanınca APP_V ve version.txt birlikte artırılır.
 // İnternet varken oyun arada bir version.txt'ye bakar; farklıysa üstte 'Yeni sürüm hazır · Yenile' çıkar (savaş sırasında beklenir).
-const APP_V='2026.11.29-12';
+const APP_V='2026.11.29-13';
 function verCheck(){if(window.claude||!navigator.onLine)return;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=(t||'').trim();if(/^[\w.-]{3,40}$/.test(t)&&t!==APP_V){window.__upd=t;updShow()}}).catch(()=>{})}
 function updShow(){if(!window.__upd||document.getElementById('updb'))return;if(B&&!B.over){window.__updLater=1;return}
@@ -3545,7 +3545,7 @@ async function openInbox(){const ov=$('#ov');ov.className='ov on';
   ov.querySelectorAll('[data-ibca]').forEach(b=>b.onclick=()=>post(b,'/api/clan/invite_accept',{name:b.dataset.ibca},b.dataset.ibca+' klanına katıldın'));
   ov.querySelectorAll('[data-ibcd]').forEach(b=>b.onclick=()=>post(b,'/api/clan/invite_decline',{name:b.dataset.ibcd}));
   ov.querySelectorAll('[data-ibag]').forEach(b=>b.onclick=async()=>{b.disabled=true;
-    try{const r=await api('/api/gift/claim',{m:'POST',b:{id:+b.dataset.ibag},retry:true});applySrv(r.save);accRev(r.rev);renderTop();{const P=r.p||{};rewardPop('Yönetici hediyesi',[...rwG(P.gold,P.free,P.dust),{k:'tr',n:P.trophy},...Object.entries(P.cards||{}).filter(([k,n])=>n>0).map(([k,n])=>({k:'c',id:+k||k,n})),...Object.entries(P.sup||{}).filter(([k,n])=>n>0).map(([k,n])=>({k:'sup',id:k,n}))])}}
+    try{const r=await api('/api/gift/claim',{m:'POST',b:{id:+b.dataset.ibag},retry:true});applySrv(r.save);accRev(r.rev);renderTop();{const P=r.p||{};rewardPop('Yönetici hediyesi',[...rwG(P.gold,P.free,P.dust),{k:'tr',n:P.trophy},...Object.entries(P.cards||{}).filter(([k,n])=>n>0).map(([k,n])=>({k:'c',id:+k||k,n})),...Object.entries(P.sup||{}).filter(([k,n])=>n>0).map(([k,n])=>({k:'sup',id:k,n})),...Object.entries(P.ss||{}).map(([k,n])=>({k:'ss',el:k,n})),...Object.entries(P.ks||{}).map(([k,n])=>({k:'ks',el:k,n}))])}}
     catch(e){toast(e.message)}frBadge();re()})}
 const giftTxt=P=>[P.gold&&`${P.gold} altın`,P.dust&&`${P.dust} toz`,P.free&&`${P.free} paket`,P.trophy&&`${P.trophy} kupa`,
   ...Object.entries(P.cards||{}).map(([k,n])=>`${n}× ${BY[k]?BY[k].name:'kart'}`),...Object.entries(P.sup||{}).map(([k,n])=>`${n}× ${k==='evo'?'evrim':k} destek`)].filter(Boolean).join(', ')||'—';
@@ -3564,12 +3564,16 @@ async function openAdmin(who){const ov=$('#ov');ov.className='ov on';const A=win
   if(!A.u){shell('<p class="frem">Bir oyuncu ara ve seç.</p>');return}
   shell('<p class="frem">Yükleniyor...</p>');
   let d;try{d=await api('/api/admin/user?u='+encodeURIComponent(A.u))}catch(e){shell(`<p class="sioerr">${escH(e.message)}</p>`);return}
+  const elS=(id)=>`<select class="accin" id="${id}">${ELS.map(e=>`<option value="${e}">${T[e].n}</option>`).join('')}</select>`;
   const m=d.sum||{},num=(id,ph)=>`<input class="accin adn" id="${id}" type="number" inputmode="numeric" placeholder="${ph}">`;
   const sel=Object.entries(A.cards).filter(([,n])=>n);
   shell(`<div class="adbox"><div class="adhd"><b>${escH(d.name)}</b>${d.banned?'<span class="adban">ENGELLİ</span>':''}</div>
     <div class="adst"><span>💰 ${m.gold??'—'}</span><span>✨ ${m.dust??'—'} toz</span><span>📦 ${m.free??'—'} paket</span><span>🏆 ${m.trophy??'—'}</span><span>⭐ Sv ${m.lvl??'—'}</span>
       <span>🗺️ Macera ${m.advC??'—'}/${m.advN??'—'}</span><span>🃏 ${m.col??0} kart</span><span>⚔️ ${m.wins??0}G/${m.losses??0}M</span></div>
-    <small class="adsm">Destek: ${Object.entries(m.sup||{}).filter(([,n])=>n).map(([k,n])=>`${k} ${n}`).join(' · ')||'—'}</small></div>
+    <small class="adsm">Destek: ${Object.entries(m.sup||{}).filter(([,n])=>n).map(([k,n])=>`${SUPN[k]||k} ${n}`).join(' · ')||'—'}</small>
+    <small class="adsm">Ruh taşı: ${ELS.map(e=>`${T[e].n} ${(m.ss||{})[e]||0}`).join(' · ')}</small>
+    <small class="adsm">Kadim taş: ${ELS.map(e=>`${T[e].n} ${(m.ks||{})[e]||0}`).join(' · ')}</small>
+    <small class="adsm">Kuleler: ${ELS.map(e=>`${T[e].n} ${(m.tw||{})[e]||0}`).join(' · ')} · Seviyeli kart: ${Object.values(m.lv||{}).filter(n=>n>0).length}</small></div>
    <p class="frh">Altın / toz / paket / kupa (eksi değer çıkarır)</p>
    <div class="adrow">${num('adg','Altın')}${num('add','Toz')}${num('adf','Paket')}${num('adt','Kupa')}</div>
    <button class="btn" id="adapply">Uygula</button>
@@ -3579,11 +3583,23 @@ async function openAdmin(who){const ov=$('#ov');ov.className='ov on';const A=win
    <div class="adrow"><button class="btn" id="adcgive" ${sel.length?'':'disabled'}>Seçili kartları uygula</button><button class="btn alt" id="adcclr" ${sel.length?'':'disabled'}>Temizle</button></div>
    <p class="frh">Destek kartı</p>
    <div class="adrow"><select class="accin" id="adsk">${SUPK.map(k=>`<option value="${k}">${SUPN[k]||k}</option>`).join('')}</select>${num('adsn','Adet (− alır)')}<button class="btn" id="adsgo">Uygula</button></div>
+   <p class="frh">Ruh taşı / kadim taş (eksi değer çıkarır)</p>
+   <div class="adrow">${elS('adse')}${num('adssn','Ruh taşı')}${num('adksn','Kadim taş')}<button class="btn" id="adssgo">Uygula</button></div>
+   <p class="frh">XP ve oyuncu seviyesi</p>
+   <div class="adrow">${num('adxp','XP ekle (− çıkarır)')}${num('adlvl','Seviyeyi ayarla')}<button class="btn" id="adxpgo">Uygula</button></div>
+   <p class="frh">Kule katı (0–${MR.TOWER.floors})</p>
+   <div class="adrow">${elS('adtwe')}${num('adtwn','Kat')}<button class="btn" id="adtwgo">Ayarla</button></div>
+   <p class="frh">Kart seviyesi (yukarıdaki seçili kartlara, 0–${MR.LV.max}, sadece son evrim kartları)</p>
+   <div class="adrow">${num('adclv','Seviye')}<button class="btn" id="adclvgo" ${sel.length?'':'disabled'}>Seçili kartlara uygula</button></div>
+   <p class="frh">Hazır işlemler</p>
+   <div class="adrow"><button class="btn" id="adfill">🧰 Hepsini doldur</button><button class="btn" id="adlvmax">⭐ Bütün kartlar +${MR.LV.max}</button><button class="btn alt" id="adtwmax">🗼 Bütün kuleler tamam</button></div>
+   <small class="adsm">Hepsini doldur: her türden 9.999 ruh taşı ve 999 kadim taş, her destek kartından 99, en az 1.000.000 altın ve toz, 500 paket. Kuleler tamam olunca kule ödülleri bir daha alınamaz.</small>
    <p class="frh">Macera ilerlemesi (0–${m.advN})</p>
    <div class="adrow">${num('adav','Bölüm sayısı')}<button class="btn" id="adavgo">Ayarla</button></div>
    <p class="frh">Hediye mesajı (zil kutusuna 'Yönetici hediyesi' olarak düşer)</p>
    <input class="accin" id="admsg" maxlength="200" placeholder="Mesaj (ör. Safari sorunu için telafi)">
    <div class="adrow">${num('adhg','Altın')}${num('adhd','Toz')}${num('adhf','Paket')}</div>
+   <div class="adrow">${elS('adhe')}${num('adhss','Ruh taşı')}${num('adhks','Kadim taş')}</div>
    <small class="adsm">Seçili kartların pozitif olanları da hediyeye eklenir.</small>
    <button class="btn" id="adgift">🎁 Hediye gönder</button>
    <p class="frh">Hesap</p>
@@ -3598,13 +3614,20 @@ async function openAdmin(who){const ov=$('#ov');ov.className='ov on';const A=win
   $('#adapply').onclick=()=>post('/api/admin/edit',{op:'add',p:{gold:v('adg'),dust:v('add'),free:v('adf'),trophy:v('adt')}});
   $('#adsgo').onclick=()=>post('/api/admin/edit',{op:'add',p:{sup:{[$('#adsk').value]:v('adsn')}}});
   $('#adavgo').onclick=()=>post('/api/admin/edit',{op:'adv',advC:v('adav')});
+  $('#adssgo').onclick=()=>{const e=$('#adse').value;post('/api/admin/edit',{op:'add',p:{ss:{[e]:v('adssn')},ks:{[e]:v('adksn')}}})};
+  $('#adxpgo').onclick=()=>{const L=$('#adlvl').value.trim();post('/api/admin/edit',{op:'add',p:{xp:v('adxp'),...(L?{lvl:v('adlvl')}:{})}})};
+  $('#adtwgo').onclick=()=>post('/api/admin/edit',{op:'add',p:{tw:{[$('#adtwe').value]:v('adtwn')}}});
+  $('#adclvgo').onclick=()=>{const L=v('adclv'),lv={};Object.keys(A.cards).forEach(k=>lv[k]=L);post('/api/admin/edit',{op:'add',p:{lv}})};
+  $('#adfill').onclick=()=>post('/api/admin/edit',{op:'fill'});
+  $('#adlvmax').onclick=()=>post('/api/admin/edit',{op:'lvmax'});
+  $('#adtwmax').onclick=()=>{if(confirm('Bütün kuleler 100. kata ayarlansın mı? Kule ödülleri bir daha alınamaz.'))post('/api/admin/edit',{op:'twmax'})};
   $('#adcgive').onclick=()=>{const c=A.cards;A.cards={};post('/api/admin/edit',{op:'add',p:{cards:c}})};
   $('#adcclr').onclick=()=>{A.cards={};re()};
   ov.querySelectorAll('[data-adrm]').forEach(b=>b.onclick=()=>{delete A.cards[b.dataset.adrm];re()});
   $('#adpwgo').onclick=()=>{const p=$('#adpw').value.trim();if(p.length<6){toast('Geçici şifre en az 6 karakter');return}post('/api/admin/pw',{p},'Şifre sıfırlandı: '+p+' · oyuncuya ilet, girince Ayarlar → Şifre değiştir')};
   $('#adban').onclick=()=>post('/api/admin/ban',{ban:!d.banned},d.banned?'Engel kaldırıldı':'Oyuncu engellendi');
   $('#adgift').onclick=()=>{const cards={};Object.entries(A.cards).forEach(([k,n])=>{if(n>0)cards[k]=n});
-    post('/api/admin/gift',{msg:$('#admsg').value,p:{gold:v('adhg'),dust:v('adhd'),free:v('adhf'),cards}},'Hediye gönderildi').then(()=>{A.cards={}})};
+    post('/api/admin/gift',{msg:$('#admsg').value,p:{gold:v('adhg'),dust:v('adhd'),free:v('adhf'),cards,ss:{[$('#adhe').value]:v('adhss')},ks:{[$('#adhe').value]:v('adhks')}}},'Hediye gönderildi').then(()=>{A.cards={}})};
   const own=m.cards||{};
   const list=()=>{const q=$('#adcq').value.trim().toLocaleLowerCase('tr');
     const cs=[...CARDS,...EXC,...PRL].filter(c=>!q||(c.name+(c.ex?' ex':'')+(c.prl?' parlak':'')).toLocaleLowerCase('tr').includes(q)).slice(0,q?60:24);   // EX ve Parlak kartlar da verilebilir
