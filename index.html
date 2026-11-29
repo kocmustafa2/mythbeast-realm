@@ -3241,7 +3241,7 @@ document.addEventListener('pointerdown',e=>{if(e.target.closest('.btn,.tgo,nav b
 // dosyaları telefonda saklayan servis: içeriği değişen bir görsel/ses olursa ASSET_V artırılır
 // SÜRÜM KONTROLÜ: yeni sürüm yayınlanınca APP_V ve version.txt birlikte artırılır.
 // İnternet varken oyun arada bir version.txt'ye bakar; farklıysa üstte 'Yeni sürüm hazır · Yenile' çıkar (savaş sırasında beklenir).
-const APP_V='2026.11.29-13';
+const APP_V='2026.11.29-14';
 function verCheck(){if(window.claude||!navigator.onLine)return;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=(t||'').trim();if(/^[\w.-]{3,40}$/.test(t)&&t!==APP_V){window.__upd=t;updShow()}}).catch(()=>{})}
 function updShow(){if(!window.__upd||document.getElementById('updb'))return;if(B&&!B.over){window.__updLater=1;return}
@@ -3257,8 +3257,13 @@ const ASSET_V=14;try{if('serviceWorker' in navigator&&location.protocol==='https
   const L=[...own,...rest].map(id=>`img/t/${id}.webp`);
   L.push('img/back.webp','img/pack.webp','img/packbg.jpg','img/menubg.jpg','img/arena2.jpg','img/lgbg.jpg','img/fr_leg.webp','img/panel.webp','img/ic/chest.webp','img/ic/gift.webp','img/ic/legmed.webp');
   ['fire','water','earth','air','light','shadow'].forEach(e=>['a','b','c'].forEach(v=>L.push(`img/fr_${e}_${v}.webp`)));L.push('img/pack3.webp');for(let k=0;k<LEAGUES.length;k++)L.push(`img/lg/${k}.webp`);
-  let i=0;const next=()=>{if(i>=L.length)return;const im=new Image();im.decoding='async';im.onload=im.onerror=()=>setTimeout(next,0);im.src=L[i++]};
-  setTimeout(()=>{for(let k=0;k<5;k++)next()},150)})();
+  // Resimler bir kez inince telefonda saklanır (sw.js); toplu yükleme sadece ilk açılışta ve görsel listesi değişince yapılır.
+  // O ilk seferde de açılıştan 5 sn sonra, aynı anda 2 dosya, savaş ve paket açılışı sırasında bekleyerek.
+  const PK='mr_pf',sig=ASSET_V+':'+L.length;let done=null;try{done=localStorage.getItem(PK)}catch(e){}if(done===sig)return;
+  const busy=()=>(B&&!B.over)||document.hidden||!!document.querySelector('#ov.on.scene');
+  let i=0,fin=0;const next=()=>{if(i>=L.length){if(++fin===2)try{localStorage.setItem(PK,sig)}catch(e){}return}if(busy()){setTimeout(next,2500);return}
+    const im=new Image();im.decoding='async';try{im.fetchPriority='low'}catch(e){}im.onload=im.onerror=()=>setTimeout(next,30);im.src=L[i++]};
+  setTimeout(()=>{for(let k=0;k<2;k++)next()},5000)})();
 
 /* ---------- AYARLAR ---------- */
 /* ---------- PROFİL: RESİM, İSTATİSTİK, MAÇ GEÇMİŞİ, BAŞARIMLAR ---------- */
@@ -3448,8 +3453,11 @@ function pickReq(box,again){const L=CARDS.filter(c=>MR.reqable(c)&&owned(c.id)>0
 async function openClan(view){if(tab!=='clan'||(B&&!B.over))return;const ov=$('#main');view=view||window.__clView||'chat';window.__clView=view;
   const shell=(body,title)=>{if(tab!=='clan'||(B&&!B.over))return;ov.innerHTML=`<h2>${title||'Klan'}</h2><div class="clpage">${body}</div>`};
   if(!accGet().user){shell(`<p class="sionote">Klana katılmak için hesabına giriş yap.</p><button class="btn" id="cllogin">Giriş yap / Kayıt ol</button>`);$('#cllogin').onclick=openAccount;return}
-  shell('<p class="frem">Yükleniyor...</p>');
-  let j;try{j=await api('/api/clan')}catch(e){shell(`<p class="sioerr">${escH(e.message)}</p><button class="btn alt" id="clre">Tekrar dene</button>`);$('#clre').onclick=()=>openClan(view);return}
+  // son klan bilgisi hafızadaysa ekran hemen çizilir, yenisi arkada gelir ve değiştiyse ekran güncellenir
+  let j=window.__clJ&&Date.now()-(window.__clJt||0)<15*60e3?window.__clJ:null;
+  if(!j){shell('<p class="frem">Yükleniyor...</p>');try{j=await api('/api/clan')}catch(e){shell(`<p class="sioerr">${escH(e.message)}</p><button class="btn alt" id="clre">Tekrar dene</button>`);$('#clre').onclick=()=>openClan(view);return}window.__clJ=j;window.__clJt=Date.now()}
+  else setTimeout(async()=>{try{const f=await api('/api/clan'),ch=JSON.stringify(f)!==JSON.stringify(window.__clJ);window.__clJ=f;window.__clJt=Date.now();
+    if(ch&&tab==='clan'&&window.__clView===view&&!(B&&!B.over)&&!document.querySelector('#main .chi input:focus'))openClan(view)}catch(e){}},0);
   window.__clName=j.clan?j.clan.name:null;
   if(!j.clan){   // klanı yok: ara, katıl ya da kur
     shell(`${(j.invites||[]).length?`<p class="frh">Klan davetlerin</p><div class="frl">${j.invites.map(v=>`<div class="frr"><div class="nm"><b>${escH(v.name)}</b><small>${escH(v.by)} seni davet etti</small></div><button class="btn" data-iva="${escH(v.name)}">Katıl</button><button class="frx" data-ivd="${escH(v.name)}">Reddet</button></div>`).join('')}</div>`:''}
@@ -3644,6 +3652,7 @@ function chatView(el,qs,opt={}){if(!el)return;
   el.innerHTML=`<div class="chat"><div class="chl"><p class="frem">Yükleniyor...</p></div>
     <div class="chi"><input class="accin" maxlength="200" placeholder="Mesaj yaz..." enterkeyhint="send"><button class="btn">Gönder</button></div><p class="sioerr chr"></p></div>`;
   const L=el.querySelector('.chl'),inp=el.querySelector('input'),sb=el.querySelector('button.btn'),er=el.querySelector('.chr');let last=0,canMod=false,busy=false;
+  const CC=window.__chatC=window.__chatC||{},cc=CC[qs]||(CC[qs]={msgs:[],last:0,mod:false});   // sohbet önbelleği: son mesajlar hemen görünür
   const row=m=>`<div class="chm${m.me?' me':''}" data-cid="${m.id}">${m.me?'':`<img class="chav" src="img/t/${m.av||MR.TUT.card}.webp" alt="">`}<div class="chb">
     ${m.me?'':`<b data-prof="${escH(m.name)}">${escH(m.name)}</b>`}<span class="cht">${m.del?'<em>Mesaj silindi</em>':escH(m.txt)}</span><small>${hhmm(m.t)}${!m.del&&(m.me||canMod)?` · <a data-cdel="${m.id}">sil</a>`:''}</small></div></div>`;
   const bind=()=>{L.querySelectorAll('[data-cdel]').forEach(a=>a.onclick=async()=>{try{await api('/api/chat/delete',{m:'POST',b:{id:+a.dataset.cdel}});
@@ -3652,13 +3661,15 @@ function chatView(el,qs,opt={}){if(!el)return;
   const poll=async()=>{if(!el.isConnected){clearInterval(tm);return}if(busy||document.visibilityState!=='visible')return;busy=true;
     try{const j=await api('/api/chat?'+qs+'&after='+last);canMod=j.canMod;if(opt.meta)opt.meta(j);
       if(j.msgs.length){const near=L.scrollHeight-L.scrollTop-L.clientHeight<80||!last;if(!last)L.innerHTML='';
-        L.insertAdjacentHTML('beforeend',j.msgs.map(row).join(''));last=j.msgs[j.msgs.length-1].id;bind();if(near)L.scrollTop=L.scrollHeight}
+        L.insertAdjacentHTML('beforeend',j.msgs.map(row).join(''));last=j.msgs[j.msgs.length-1].id;bind();if(near)L.scrollTop=L.scrollHeight;
+        cc.msgs=[...cc.msgs,...j.msgs].slice(-60);cc.last=last;cc.mod=canMod}
       else if(!last)L.innerHTML='<p class="frem">Henüz mesaj yok. İlk mesajı sen yaz!</p>'}
     catch(e){if(!last)L.innerHTML=`<p class="sioerr">${escH(e.message)}</p>`}finally{busy=false}};
   const send=async()=>{const txt=inp.value.trim();if(!txt)return;er.textContent='';sb.disabled=true;
     try{await api('/api/chat/send',{m:'POST',b:{...Object.fromEntries(new URLSearchParams(qs)),txt}});inp.value='';await poll()}
     catch(e){er.textContent=e.message}finally{sb.disabled=false;inp.focus()}};
   sb.onclick=send;inp.onkeydown=e=>{if(e.key==='Enter')send()};
+  if(cc.msgs.length){canMod=cc.mod;L.innerHTML=cc.msgs.map(row).join('');last=cc.last;bind();L.scrollTop=L.scrollHeight}
   clearInterval(window.__chatT);const tm=setInterval(poll,3000);window.__chatT=tm;poll()}
 function openDM(name){const ov=$('#ov');ov.className='ov on';
   ov.innerHTML=`<div class="fp setp frp"><div class="sth"><b data-prof="${escH(name)}">💬 ${escH(name)}</b><button class="stx" id="dmclose" aria-label="Kapat">✕</button></div>
@@ -3740,7 +3751,7 @@ async function api1(path,o,a){const h={'content-type':'application/json'};if(a.t
   const ka=!!o.keepalive&&(!body||body.length<60000);
   try{return await fetch(path,{method:o.m||'GET',headers:h,body,cache:'no-store',keepalive:ka,signal:ka?undefined:(ac?ac.signal:undefined)})}
   catch(e){throw Object.assign(new Error('İnternet bağlantısı yok.'),{status:0})}finally{if(tm)clearTimeout(tm)}}
-async function api(path,o={}){const a=accGet();
+async function api(path,o={}){const a=accGet();if(o.m==='POST'&&/^\/api\/clan/.test(path))window.__clJ=null;   // klan değişince önbellekteki klan bilgisi silinir
   const canRetry=o.retry||!o.m||o.m==='GET';let r,lastErr;
   for(let k=0;;k++){
     try{r=await api1(path,o,a);if(canRetry&&[502,503,504].includes(r.status)&&k<NET_WAIT.length)throw Object.assign(new Error('Sunucu meşgul.'),{status:r.status});break}
