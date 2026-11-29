@@ -2864,7 +2864,7 @@ async function lunge(ae,te){if(ae&&te){const a=ae.getBoundingClientRect(),t=te.g
 async function strike(s,ai,ti){
   if(!B||B.over)return true;
   const o=s==='me'?'foe':'me',A=B[s].board[ai],D=B[o].board[ti],at=curAtk(A);
-  B.log=`${s==='me'?'Sen':'Rakip'}: <b>${A.c.name}</b> → ${D.c.name} · ${at.name}${A.ch&&A.c.atks[1]?' (dolu)':''}`;renderBattle();
+  B.log=`${s==='me'?'Sen':'Rakip'}: <b>${A.c.name}</b> → ${D.c.name} · ${at.name}${A.ch&&A.c.atks[1]?' · <b class="b2w">⚡ Güçlü saldırı</b>':''}`;renderBattle();
   await lunge(elOf(s,ai),elOf(o,ti));if(!B||B.over)return true;
   const big0=!!(A.ch&&A.c.atks[1]);const ev=coreHit(B,s,ai,ti),k=ev.k;ev.big=big0;hitFx(A.c.el,k,elOf(o,ti));B.dmg[s]+=ev.d+ev.side.length*FXV.splash+ev.fsd+(ev.dbl?ev.dbl.d:0);
   if(k==='w')B.log+=' · <b class="b2w">ETKİLİ!</b>';
