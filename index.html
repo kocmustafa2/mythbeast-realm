@@ -2584,7 +2584,7 @@ const clockLeft=()=>!B||!B.t0?BAT.time:Math.max(0,BAT.time-((B.tEnd||Date.now())
 const clockTxt=()=>{const l=Math.ceil(clockLeft());return `${Math.floor(l/60)}:${String(l%60).padStart(2,'0')}`};
 // otomatik hamle: oyuncu 15 sn hamle yapmazsa ya da Otomatik açıksa, sıra oyuncudayken yapay zekâ oyuncunun yerine oynar
 const IDLE_MS=15000;
-function autoDue(){if(!B||B.over||B.busy||B.turn!=='me'||B.tut)return false;const idle=Date.now()-(B.lastAct||Date.now());return B.auto?idle>700:idle>=IDLE_MS}
+function autoDue(){if(!B||B.over||B.busy||B.turn!=='me'||B.tut)return false;const idle=Date.now()-(B.lastAct||Date.now());return B.auto?idle>1300:idle>=IDLE_MS}   // otomatik mod: hamleler arası 1,3 sn (izlenebilsin)
 async function autoMove(){if(!autoDue()&&!(B&&B.auto&&!B.busy&&!B.over&&B.turn==='me'))return;B.busy=true;B.sel=null;B.selH=null;
   if(!B.auto)B.log='Süre doldu · otomatik hamle yapıldı';
   if(!B.lock)for(let m;B&&!B.over&&(m=bestFill(B,'me'));){await placeAnim('me',m.j,m.i);await wait(220)}
@@ -2688,7 +2688,7 @@ async function placeAnim(s,j,i){const src=s==='me'?document.querySelector(`.hk[d
 function supShow(k,who,tgt){return new Promise(res=>{const d=document.createElement('div');d.className='supshow';
   d.innerHTML=`<div class="sshc">${supCard(k,{w:'min(42vw,170px)'})}</div><b class="ssht">${who}: ${SUPN[k]||'Destek'}</b>${tgt?`<small class="sshs">→ ${escH(tgt)}</small>`:''}`;
   document.body.appendChild(d);try{SFX.flip()}catch(e){}
-  setTimeout(()=>{d.classList.add('out');setTimeout(()=>{d.remove();res()},280)},B&&B.auto?1100:1500)})}
+  setTimeout(()=>{d.classList.add('out');setTimeout(()=>{d.remove();res()},280)},1500)})}
 async function supAnim(s,j,i,r){const src=s==='me'?document.querySelector(`.hk[data-h="${j}"]`):document.querySelector('.b2fh img'),x=B[s].hand[j],f=B[s].board[i],who=s==='me'?'Sen':'Rakip';
   B.log=x.k==='feda'?`${who}: <b>Feda</b> → ${f.c.name} kendini feda ediyor!`:x.k==='bedel'?`${who}: <b>Bedel</b> → ${f.c.name} · güç +%50, can −%50`:x.k==='will'?`${who}: <b>İrade</b> → ${s==='me'?'rakip':'sen'} bir tur oynayamayacak!`:x.k==='evo'?`${who}: <b>Evrim Taşı</b> → ${f.c.name} evrimleşiyor!`:`${who}: <b>${SUPN[x.k]}</b> → ${f.c.name} · +30 can, +10 hasar`;
   if(s==='foe'){renderBattle()}
@@ -2992,7 +2992,7 @@ async function foeMove(){
     else{B.log='İrade: rakip bu turu oynayamadı';renderBattle();await wait(1100);if(B&&!B.over)await meTurn(false);return}}
   else B.skipX=0;
   if(await beginTurn('foe'))return;if(!B||B.over)return;
-  if(!lk){rescue(B,'foe');renderBattle();await wait(450);
+  if(!lk){rescue(B,'foe');renderBattle();await wait(B.auto?900:600);
   for(let m;B&&!B.over&&(m=bestFill(B,'foe'));){await placeAnim('foe',m.j,m.i);await wait(250)}
   if(!B||B.over)return;
   const ms=pickSup(B,'foe',false);if(ms){await supAnim('foe',ms.j,ms.i);if(!B||B.over)return}}
