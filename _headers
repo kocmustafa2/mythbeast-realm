@@ -1,0 +1,13 @@
+# Görseller, sesler ve fontlar tarayıcıda saklansın: her gösterimde sunucuya "değişti mi?" diye sorulmasın.
+# 1 gün taze kabul edilir, sonraki 30 gün içinde arkada sessizce güncellenir.
+# ÖNEMLİ: var olan bir görselin içeriği değişecekse dosya YENİ bir adla eklenmeli (ör. 12.webp → 12b.webp) ve kod yeni adı kullanmalı;
+# aynı adla değiştirilen görsel bazı telefonlarda bir güne kadar eski görünebilir.
+/img/*
+  ! Cache-Control
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
+/snd/*
+  ! Cache-Control
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
+/font/*
+  ! Cache-Control
+  Cache-Control: public, max-age=604800
