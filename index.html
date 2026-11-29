@@ -2078,7 +2078,7 @@ const supArt=k=>`img/sup/${k}.webp`;
 // destek kartının büyük görünümü: kendi çerçevesi (tür taşları fildişi, Evrim Taşı altın)
 function supCard(k,o={}){return `<div class="spc${k==='evo'?' evo':''}" data-sk="${k}" style="${o.w?`width:${o.w}`:''}"><div class="spa" style="background-image:url(img/sup/${k}.webp)"></div>${o.desc===false?'':`<div class="spd">${supTxt(k)}</div>`}<img class="spf" src="img/sup/${k==='evo'?'fr_evo':'fr'}.webp" alt="" draggable="false"><b class="spn">${SUPN[k]}</b>${o.n!=null?`<span class="spx${o.n?'':' z'}">×${o.n}</span>`:''}</div>`}
 function showSup(k){const ov=$('#ov');ov.className='ov on';ov.innerHTML=`<div class="ovt">${SUPN[k]}</div><div class="spbig">${supCard(k,{w:'min(70vw,300px)',n:supHave(k),desc:false})}</div><p class="ttx">${supTxt(k)}.<br>Her tur en fazla 1 destek kartı oynayabilirsin. Destek kartları zafer sandıklarından, maceradan ve günlük görevlerden gelir.</p><div class="ovb"><button class="btn" id="close">Kapat</button></div>`;$('#close').onclick=()=>{ov.className='ov';ov.innerHTML=''}}
-const supTxt=k=>k==='feda'?'Bir yaratığını feda et: gücünün ve canının %50’si seçtiğin başka yaratığa geçer, 1 kalbin gider. O yaratık bir düşmanı tek vuruşta yenerse rakip 2 kalp kaybeder':k==='bedel'?'Seçtiğin yaratığın gücü %50 artar, canı %50 düşer':k==='will'?'Rakip bir sonraki turunu oynayamaz; sahasında Işık yaratığı varsa o tur sadece Işık yaratığıyla saldırabilir (destede en fazla 1)':k==='evo'?'Temel yaratık yenilene kadar evrimleşir (evrimi koleksiyonunda olmalı)':`${T[k].n} yaratığa +30 can ve +10 hasar`;
+const supTxt=k=>k==='feda'?'Bir yaratığını feda et: gücünün ve canının %50’si seçtiğin başka yaratığa geçer, 1 kalbin gider. O yaratık bir düşmanı tek vuruşta yenerse rakip 2 kalp kaybeder':k==='bedel'?'Seçtiğin yaratığın gücü %50 artar, canı %50 düşer':k==='will'?'Rakip bir sonraki turunu oynayamaz; sahasında Işık yaratığı varsa o tur sadece Işık yaratığıyla saldırabilir (destede en fazla 1)':k==='evo'?'Temel yaratık yenilene kadar evrimleşir (evrimi koleksiyonunda olmalı)':`${T[k].n} yaratığa ${stShort(k)}; ${STB[k]?STB[k].x:''}`;
 const supHave=k=>(S.sup||{})[k]||0;
 function giveSup(k,n=1){MR.giveSup(S,k,n)}
 if(S.supV===1&&!S.supV2){giveSup('metal',1);giveSup('poison',1);S.supV2=1}
@@ -2093,7 +2093,13 @@ function canSup(k,f,needOwn){if(!f)return 'Önce bir yaratık seç';
 const mx=f=>f.max||baseHp(f.c);   // deste: 7 kart, en fazla 24 puan (Yaygın 2, Nadir 3, Destansı 4, Efsanevi 5)
 let B=null;
 // savaşta vuruş gücü: normalde ilk saldırı; bir tur saldırmadan bekleyen kart "dolar" ve ikinci saldırısıyla vurur
-const atkOf=f=>Math.round((((f.ch&&f.c.atks[1]?f.c.atks[1].dmg:f.c.atks[0].dmg)+(f.st?10:0))*mulOf(f.c)+(f.ab||0))*(f.am||1));   // ab: Feda ile gelen güç, am: Bedel çarpanı
+// TÜR TAŞLARI: her taşın can/hasar bonusu ve kendi türüne özgü ek etkisi (sadece kendi türündeki yaratığa takılır)
+const STB={fire:{h:30,d:15,x:'vuruşları 2 tur yakar'},water:{h:40,d:10,x:'her tur başında 20 can yeniler'},earth:{h:80,d:10,x:'en dayanıklı taş'},air:{h:30,d:15,x:'ikinci vuruş şansı +%20'},
+  light:{h:40,d:15,x:'kötü etkileri siler, hiç kötü etki almaz, ölümcül darbede bir kez 1 canla ayakta kalır'},shadow:{h:30,d:20,x:'vurduğu düşmanın aldığı hasar ek ×0,25 artar'},
+  metal:{h:40,d:10,x:'aldığı her darbe 15 azalır'},poison:{h:30,d:15,x:'zehri +10 güçlü ve 3 tur sürer'}};
+const stD=f=>f&&f.st&&STB[f.st]?STB[f.st].d:0,stH=k=>STB[k]?STB[k].h:30,stShort=k=>STB[k]?`+${STB[k].h} can · +${STB[k].d} hasar`:'';
+function lightClean(f){let n=0;if(f.burn){f.burn=0;n++}if(f.poiT>0){f.poi=0;f.poiT=0;n++}if(f.bldT>0){f.bld=0;f.bldT=0;n++}if(f.ampT>0){f.amp=1;f.ampT=0;n++}if(f.mute>0){f.mute=0;n++}if(f.frz>0){f.frz=0;n++}return n}
+const atkOf=f=>Math.round((((f.ch&&f.c.atks[1]?f.c.atks[1].dmg:f.c.atks[0].dmg)+stD(f))*mulOf(f.c)+(f.ab||0))*(f.am||1));   // ab: Feda ile gelen güç, am: Bedel çarpanı
 function hitDmg(Af,D){const A=Af.c,k=rel(A.el,D.el);return{d:applyRel(atkOf(Af),A.el,D.el),w:k==='w',r:k==='r',i:k==='i'}}
 /* ---------- TÜR YETENEKLERİ (her kartın kendisinde) ----------
    değer evrim basamağından: temel / 1. evrim / 2. evrim / Efsanevi / EX (EX en güçlüsü) */
@@ -2399,6 +2405,7 @@ function coreTurn(X,s){
   const lp=Math.max(0,...bd.filter(f=>f&&f.hp>0&&f.c.el==='light'&&!(f.mute>0)).map(f=>tv(f.c,LIP)));
   if(lp)bd.forEach((f,i)=>{if(!f||f.hp<=0)return;let n=0;const r=()=>Math.random()*100<lp;
     if(f.burn&&r()){f.burn=0;n++}if(f.poiT>0&&r()){f.poi=0;f.poiT=0;n++}if(f.bldT>0&&r()){f.bld=0;f.bldT=0;n++}if(f.ampT>0&&r()){f.amp=1;f.ampT=0;n++}if(n)ev.cleanse.push(i)});
+  bd.forEach((f,i)=>{if(f&&f.hp>0&&f.st==='light'&&lightClean(f))ev.cleanse.push(i)});
   bd.forEach((f,i)=>{if(!f||f.hp<=0)return;let d=0;
     if(f.burn>0){d+=FXV.burn;f.burn--}if(f.poiT>0){d+=f.poi;if(--f.poiT<=0&&f.hp>d)f.poi=0}if(f.bldT>0){d+=f.bld;if(--f.bldT<=0)f.bld=0}
     if(!d)return;d=Math.round(d*(f.ampT>0?f.amp:1));if(fk(X)==='sanct')d=Math.round(d/2/5)*5;f.hp=Math.max(0,f.hp-d);ev.dot.push([i,d])});
@@ -2406,6 +2413,7 @@ function coreTurn(X,s){
   ev.spread=spreadPoi(X,s);
   if(fk(X)==='spring')bd.forEach((f,i)=>{if(!f||f.hp<=0||f.hp>=mx(f))return;const g=Math.min(15,mx(f)-f.hp);f.hp+=g;ev.heal.push([i,g]);ev.fld=1});   // Savaş alanı: Şifa Pınarı
   bd.forEach((w,i)=>{if(!w||w.hp<=0||w.c.el!=='water'||w.mute>0||fk(X)==='blood')return;const v=tv(w.c,TV.water);[i-1,i+1].forEach(j=>{const f=bd[j];if(f&&f.hp>0&&f.hp<mx(f)){const g=Math.min(v,mx(f)-f.hp);f.hp+=g;ev.heal.push([j,g])}})});
+  bd.forEach((f,i)=>{if(f&&f.hp>0&&f.st==='water'&&f.hp<mx(f)&&fk(X)!=='blood'){const g=Math.min(20,mx(f)-f.hp);f.hp+=g;ev.heal.push([i,g])}});   // Su İncisi: tur başı +20
   bd.forEach(f=>{if(f&&f.ampT>0&&--f.ampT<=0)f.amp=1});
   // Ezeli Boşgöz: her tur rakibin bir kartını dondurur (o kartın sahibinin sırasında saldıramaz)
   ev.drain=[];ev.frz=[];const ob=ob0;
@@ -2426,12 +2434,14 @@ function coreHit(X,s,ai,ti){
   base=fldAtk(X,A,base);
   if(kwX(X,A)==='bag'){const n=X[s].board.filter(f=>f&&f!==A&&f.hp>0).length;if(n){base=Math.round(base*(1+.12*n));ev.bag=1}}
   if(A.c.exa==='devour'){const nt=new Set(X[o].board.filter(f=>f&&f.hp>0).map(f=>f.c.el)).size;if(nt){base=Math.round(base*(1+.1*nt));ev.dev=nt}}   // Ezelhan: Tür Yutucu
-  const r=calc(A,D,X[s].board,X[o].board,base);r.d=fldDef(X,r.d);ev.k=r.k;ev.d=r.d;ev.sh=r.sh;
+  const r=calc(A,D,X[s].board,X[o].board,base);r.d=fldDef(X,r.d);if(D.st==='metal'&&r.d>0){r.d=Math.max(5,r.d-15);ev.mtl=1}ev.k=r.k;ev.d=r.d;ev.sh=r.sh;   // Metal Taşı: darbe −15
   if(D.shield>0&&r.d>0){D.shield=0;r.d=Math.round(r.d/2/5)*5;ev.d=r.d;ev.shield=1}   // Kalkan
   const full=D.hp>=mx(D);D.hp=Math.max(0,D.hp-r.d);
   if(kwX(X,A)==='sessiz'&&D.hp>0&&!D.c.ez&&r.d>0){D.mute=Math.max(D.mute||0,2);if(D.ch&&D.c.atks[1]){D.ch=false;ev.unch=1}ev.mute=1}
   if(D.hp<=0&&kwX(X,D)==='sonnefes'){const al=X[s].board.map((f,k)=>f&&f.hp>0?k:-1).filter(k=>k>=0);if(al.length){const k=al[Math.floor(Math.random()*al.length)];X[s].board[k].hp=Math.max(0,X[s].board[k].hp-40);ev.sn=k}}if(A.feda&&full&&D.hp<=0)D.ko2=1;A.ch=false;A.didAtk=true;
   if(D.hp<=0&&D.c.exa==='stand'&&!D.stood){D.hp=D.c.ez?100:Math.round(mx(D)/2);D.stood=1;ev.stood=1;D.ko2=0}
+  if(D.hp<=0&&D.st==='light'&&!D.lst){D.hp=1;D.lst=1;ev.lst=1;D.ko2=0}   // Işık Kristali: bir kez 1 canla ayakta
+  if(A.st==='fire'&&D.hp>0&&r.k!=='i'){D.burn=Math.max(D.burn||0,2);ev.burned=1}   // Ateş Taşı: yakar
   if(at.fx==='burn'&&D.hp>0&&r.k!=='i'){D.burn=2;ev.burned=1}
   if(fk(X)==='miasma'&&D.hp>0&&D.c.el!=='poison'&&!ev.shield){D.poi=Math.max(D.poiT>0?D.poi:0,10);D.poiT=Math.max(D.poiT||0,2);ev.mias=1}   // Savaş alanı: Zehirli Sis
   if(A.c.exa==='devour'&&D.hp>0&&!D.c.ez){D.mute=2;ev.mute=1}
@@ -2444,12 +2454,13 @@ function coreHit(X,s,ai,ti){
   if(r.k!=='i'){
     if(el==='fire')X[o].board.forEach((f,i)=>{if(f&&i!==ti&&f.hp>0&&rel('fire',f.c.el)!=='i'){const d=Math.min(v,f.hp);f.hp-=d;ev.fs.push([i,d])}});
     if(D.hp>0){
-      if(el==='poison'){D.poi=Math.max(D.poiT>0?D.poi:0,v);D.poiT=2;D.poiS=0;ev.poi=v}
+      if(el==='poison'){const pv=v+(A.st==='poison'?10:0);D.poi=Math.max(D.poiT>0?D.poi:0,pv);D.poiT=A.st==='poison'?3:2;D.poiS=0;ev.poi=pv}
       if(el==='metal'){D.bld=Math.max(D.bldT>0?D.bld:0,v);D.bldT=2;ev.bld=v}
-      if(el==='shadow'){const m=tv(A.c,SHM);D.amp=Math.max(D.ampT>0?D.amp:1,m);D.ampT=2;ev.amp=m}}}
-  if(el==='air'&&A.hp>0&&Math.random()*100<tv(A.c,AIRP)){let t=D.hp>0?ti:X[o].board.findIndex(f=>f&&f.hp>0);
+      if(el==='shadow'){const m=tv(A.c,SHM)+(A.st==='shadow'?.25:0);D.amp=Math.max(D.ampT>0?D.amp:1,m);D.ampT=2;ev.amp=m}}}
+  if(el==='air'&&A.hp>0&&Math.random()*100<tv(A.c,AIRP)+(A.st==='air'?20:0)){let t=D.hp>0?ti:X[o].board.findIndex(f=>f&&f.hp>0);
     if(t>=0){const T=X[o].board[t],r2=calc(A,T,X[s].board,X[o].board,atkOf(A));T.hp=Math.max(0,T.hp-r2.d);ev.dbl={ti:t,d:r2.d}}}
   ev.spread=spreadPoi(X,o);ev.fsd=ev.fs.reduce((a,x)=>a+x[1],0);
+  [...X.me.board,...X.foe.board].forEach(f=>{if(f&&f.st==='light')lightClean(f)});   // Işık Kristali: kötü etki tutmaz
   return ev;
 }
 function trophyIcon(){return `<svg class="tri" viewBox="0 0 24 24"><path d="M6 3h12v3h3v3a4 4 0 01-4 4h-.5A6 6 0 0113 16.9V19h3v2H8v-2h3v-2.1A6 6 0 017.5 13H7a4 4 0 01-4-4V6h3zm-1 5v1a2 2 0 002 2V8zm14 0h-2v3a2 2 0 002-2z" fill="#ffc94a" stroke="#7a4a00" stroke-width=".8"/></svg>`}
@@ -2487,8 +2498,8 @@ function doSup(X,s,j,i,r){const P=X[s],x=P.hand[j],f=P.board[i];P.hand.splice(j,
   if(x.k==='bedel'){f.am=(f.am||1)*1.5;f.bdl=1;f.max=Math.max(5,Math.round(mx(f)/2));f.hp=Math.max(5,Math.round(f.hp/2));if(f.hp>f.max)f.hp=f.max;return{k:'bedel'}}
   if(x.k==='feda'){if(r==null||r===i||!P.board[r])r=P.board.findIndex((g,k)=>g&&k!==i);const R=P.board[r],pw=Math.round(atkOf(f)*.5),hp=Math.round(f.hp*.5);R.ab=(R.ab||0)+pw;R.hp+=hp;R.max=mx(R)+hp;R.feda=1;P.board[i]=null;P.lives=Math.max(1,P.lives-1);return{k:'feda',r,pw,hp,name:f.c.name}}
   if(x.k==='will'){X.skip=X.skip||{};X.skip[s==='me'?'foe':'me']=1;return{k:'will'}}
-  if(x.k==='evo'){const e=evoNext(f.c),ratio=f.hp/mx(f);f.c=e;f.max=baseHp(e)+(f.st?30:0);f.hp=Math.max(10,Math.round(f.max*ratio/5)*5);f.evo=true;return{k:'evo',e}}
-  f.st=x.k;f.max=mx(f)+30;f.hp+=30;return{k:x.k}}
+  if(x.k==='evo'){const e=evoNext(f.c),ratio=f.hp/mx(f);f.c=e;f.max=baseHp(e)+(f.st?stH(f.st):0);f.hp=Math.max(10,Math.round(f.max*ratio/5)*5);f.evo=true;return{k:'evo',e}}
+  f.st=x.k;const sh=stH(x.k);f.max=mx(f)+sh;f.hp+=sh;if(x.k==='light')lightClean(f);return{k:x.k}}
 const outOf=(X,s)=>X[s].lives<=0||(!X[s].board.some(Boolean)&&!X[s].hand.some(x=>x.t==='c')&&!X[s].deck.some(x=>x.t==='c'));
 async function startBattle(adv,fr,tw,aw){if(window.__btStart)return;
   if(aw!=='dr'){const m=tw?'t':adv!=null?'m':'a',ks=deckKeys(m),nc=ks.filter(k=>!isS(k)).length,nm=ensDecks()[deckSlot(m)].n;
@@ -2576,7 +2587,7 @@ function tutArenaIntro(go){const d=document.createElement('div');d.className='tu
   d.innerHTML=`<div class="tutin"><b class="tutt">Arena nasıl oynanır?</b>
   <p><img src="img/ic/heart.webp" alt=""><span>İki tarafın da <b>6 canı</b> var. Rakibin bir yaratığını yendiğinde 1 can alırsın. Canı biten kaybeder.</span></p>
   <p><img src="img/ic/cards.webp" alt=""><span>Sahada <b>3 yaratık</b> savaşır. Elinde en fazla <b>5 kart</b> olur; oynadığın kartın yerine desteden yenisi gelir.</span></p>
-  <p><img src="img/ic/star.webp" alt=""><span><b>Destek kartları</b> yaratıklarını güçlendirir: tür taşı +30 can ve +10 hasar verir, Evrim Taşı evrimleştirir.</span></p>
+  <p><img src="img/ic/star.webp" alt=""><span><b>Destek kartları</b> yaratıklarını güçlendirir: tür taşı can, hasar ve türüne özgü bir ek güç verir, Evrim Taşı evrimleştirir.</span></p>
   <p><img src="img/ic/level.webp" alt=""><span>Toplam süre <b>3 dakika</b>. Süre biterse canı fazla olan kazanır.</span></p>
   <button class="btn" id="tutgo">Anladım, başlayalım</button></div>`;
   document.body.appendChild(d);d.querySelector('#tutgo').onclick=()=>{d.remove();go()}}
@@ -2618,7 +2629,7 @@ function bk(f,s,i){
   const a=curAtk(f),big=f.ch&&c.atks[1],SH=c.ex||(s==='me'&&shownShiny(c.id)),src=c.cbb?`img/${c.id}.jpg`:SH&&SHART.has(c.id)?`img/s/${c.id}.jpg`:`img/t/${c.id}.webp`;
   return `<div class="bk${c.cbb?' cbbk':''}${big?' ch':c.atks[1]&&!f.justIn&&!f.didAtk?' half':''}${s==='me'&&B.sel===i?' sel':''}${my&&!selS?' bpk':''}${tgt?' tg':''}${supOk?' sup':''}${SH?' holo':''}${c.ex?' ex':''}${c.ez?' ez':''}" data-s="${s}" data-i="${i}" data-u="${f.uid}" style="--ec:${AUC[c.el]}">
   <div class="bka" style="background-image:url(${src})${portArt(c)?`;background-position:50% ${focY(c)}%`:''}"></div>${c.lv>=10?LV10(c).replace('lv10f','lv10f bk10f'):''}${kwi}${shd}${f.tok?'<span class="bktok">kopya</span>':''}<div class="bkn${c.lv?' bknl':''}"${nmS(c.name+(c.lv?'+10':'')+(c.ex?'EX ':''),9)}>${c.lv?`<span>${c.name}</span>${lvN(c)}`:c.name}</div><img class="bke" src="img/ic/${c.el}.webp" alt="">
-  ${c.ez?'':c.ex?'<span class="bkx">'+KDI+'</span>':''}${f.evo?'<span class="bkev">EVRİM TAŞI</span>':''}${f.st?`<span class="bkst"><img src="img/ic/${f.st}.webp" alt="">+10</span>`:''}${f.burn?`<span class="bkb"><img src="img/ic/burn.webp" alt="">${f.burn}</span>`:''}${f.poiT>0?`<span class="bkv bkp"><img src="img/ic/poison.webp" alt="">${f.poi}</span>`:''}${f.bldT>0?`<span class="bkv bkl"><img src="img/ic/blood.webp" alt="">${f.bld}</span>`:''}${f.ampT>0?`<span class="bkv bka2">${icon('shadow')}×${f.amp}</span>`:''}${f.frz>0?'<span class="bkfz">❄ Donmuş</span>':''}${f.mute>0?'<span class="bkmu">Yetenek kapalı</span>':''}
+  ${c.ez?'':c.ex?'<span class="bkx">'+KDI+'</span>':''}${f.evo?'<span class="bkev">EVRİM TAŞI</span>':''}${f.st?`<span class="bkst"><img src="img/ic/${f.st}.webp" alt="">+${stD(f)}</span>`:''}${f.burn?`<span class="bkb"><img src="img/ic/burn.webp" alt="">${f.burn}</span>`:''}${f.poiT>0?`<span class="bkv bkp"><img src="img/ic/poison.webp" alt="">${f.poi}</span>`:''}${f.bldT>0?`<span class="bkv bkl"><img src="img/ic/blood.webp" alt="">${f.bld}</span>`:''}${f.ampT>0?`<span class="bkv bka2">${icon('shadow')}×${f.amp}</span>`:''}${f.frz>0?'<span class="bkfz">❄ Donmuş</span>':''}${f.mute>0?'<span class="bkmu">Yetenek kapalı</span>':''}
   <div class="bkhp">${ghOf(f,p)}<i class="${p<.35?'lo':''}" style="width:${p*100}%"></i><span>${c.cbb?f.hp.toLocaleString('tr')+' / '+mx(f).toLocaleString('tr'):f.hp+' / '+mx(f)}</span></div>
   <div class="bkat${big?' big':''}"><span>${a.name}${a.fx?`<em>${FXS[a.fx]}</em>`:''}</span><b>${atkOf(f)}${a.fx==='coin'?'+':''}</b></div>${hint}</div>`}
 let handW=0;
@@ -2627,7 +2638,7 @@ function handPos(n){const W=(handW||Math.min(innerWidth,480)-8)-14,cw=84,gap=n>1
 function hk(x,j,pos=''){const my=B.turn==='me'&&!B.busy&&!B.over,sel=B.selH===j;
   if(x.t==='c'){const can=my&&B.me.board.some(f=>!f);return `<div class="hk${can?' can':''}${sel?' sel':''}" data-h="${j}" style="--ec:${AUC[x.c.el]};${pos}"><span class="hkt">YARATIK</span><div class="hka" style="background-image:url(img/t/${x.c.id}.webp)${portArt(x.c)?`;background-position:50% ${focY(x.c)+4}%`:''}"></div><b${nmS(x.c.name,8)}>${x.c.name}</b><small>❤ ${x.c.hp} · ⚔ ${x.c.atks[0].dmg}</small></div>`}
   const can=my&&!B.supUsed&&B.me.board.some(f=>f&&canSup(x.k,f,true)===true);
-  return `<div class="hk sup${x.k==='evo'?' evo':''}${can?' can':''}${sel?' sel':''}${my&&B.supUsed?' off':''}" data-h="${j}" style="--ec:${x.k==='evo'?'#b07bff':x.k==='will'?'#ffcf4a':x.k==='feda'?'#ff3355':x.k==='bedel'?'#4dff6a':AUC[x.k]};${pos}"><span class="hkt">DESTEK</span><div class="hki" style="background-image:url(${supArt(x.k)})"></div><b>${SUPN[x.k]}</b><small>${x.k==='evo'?'Temel kart evrimleşir':x.k==='will'?'Rakip 1 tur oynayamaz':x.k==='feda'?'Gücünü başkasına aktar':x.k==='bedel'?'Güç +%50 · Can −%50':'+30 can · +10 hasar'}</small></div>`}
+  return `<div class="hk sup${x.k==='evo'?' evo':''}${can?' can':''}${sel?' sel':''}${my&&B.supUsed?' off':''}" data-h="${j}" style="--ec:${x.k==='evo'?'#b07bff':x.k==='will'?'#ffcf4a':x.k==='feda'?'#ff3355':x.k==='bedel'?'#4dff6a':AUC[x.k]};${pos}"><span class="hkt">DESTEK</span><div class="hki" style="background-image:url(${supArt(x.k)})"></div><b>${SUPN[x.k]}</b><small>${x.k==='evo'?'Temel kart evrimleşir':x.k==='will'?'Rakip 1 tur oynayamaz':x.k==='feda'?'Gücünü başkasına aktar':x.k==='bedel'?'Güç +%50 · Can −%50':stShort(x.k)}</small></div>`}
 function auraChips(bd){const a=auras(bd),out=[];if(a.earth)out.push(['earth','−'+a.earth,'kalkan']);if(a.water)out.push(['water','+'+a.water,'can']);if(a.fire)out.push(['fire','+'+a.fire,'hasar']);if(a.light>=0)out.push(['light','✓','arınma']);if(a.shadow)out.push(['shadow','+'+a.shadow,'zayıflatma']);if(a.poison)out.push(['poison',''+a.poison,'zehir']);
   return out.length?`<div class="auras">${out.map(([e,v,t])=>`<span class="aur" title="${t}">${icon(e)}<b>${v}</b></span>`).join('')}</div>`:''}
 function renderBattle(){if(!B)return;document.body.dataset.fld=B.fld?B.fld.k:'';
@@ -2702,7 +2713,7 @@ async function supAnim(s,j,i,r){const src=s==='me'?document.querySelector(`.hk[d
   else if(r.k==='will'){ringFx(e,'light','İrade!');SFX.reveal(2)}
   else if(r.k==='bedel'){ringFx(e,'poison','Güç +%50 · Can −%50');SFX.hit('poison','w')}
   else if(r.k==='feda'){B.log=`${who}: <b>${r.name}</b> feda edildi · güç +${r.pw}, can +${r.hp} aktarıldı · 1 kalp gitti`;renderBattle();const e3=elOf(s,r.r);ringFx(e3,'fire','Feda! +'+r.pw+' güç');bnum(e3,'+'+r.hp,'h');SFX.ko()}
-  else{ringFx(e,r.k,'+30 can · +10 hasar');bnum(e,'+30','h');SFX.newCard()}
+  else{ringFx(e,r.k,stShort(r.k));bnum(e,'+'+stH(r.k),'h');SFX.newCard()}
   await wait(600)}
 async function tapHand(j){if(B&&B.busy&&!B.over&&!B.auto){B.qTap=()=>tapHand(j);return}if(!B||B.busy||B.over||B.turn!=='me')return;B.lastAct=Date.now();if(B.lock){toast('İrade: bu tur kart oynayamazsın, sadece Işık yaratığınla saldırabilirsin');return}const x=B.me.hand[j];if(!x)return;
   if(x.t==='c'){const i=B.me.board.findIndex(f=>!f);if(i<0){toast('Sahada boş yer yok');return}B.busy=true;B.sel=null;B.selH=null;await placeAnim('me',j,i);if(B)unbusy();return}
@@ -2939,7 +2950,7 @@ async function strike(s,ai,ti){
   const ev=coreHit(B,s,ai,ti),k=ev.k;if(D.hp<=0){const te=elOf(o,ti);if(te)te.style.filter='brightness(2.2)';bshake(1.8);await wait(90);if(!B||B.over)return true}ev.big=big0;hitFx(A.c.el,k,elOf(o,ti));B.dmg[s]+=ev.d+ev.side.length*FXV.splash+ev.fsd+(ev.dbl?ev.dbl.d:0);
   if(k==='w')B.log+=' · <b class="b2w">ETKİLİ!</b>';
   renderBattle();const ne=elOf(o,ti),na=elOf(s,ai);lungeBack(na,LG);
-  if(s==='me'){dq('hit',A.c.el);if(k==='w')dq('weak')}SFX.hit(A.c.el,k);if(ev.stood)setTimeout(()=>{ringFx(ne,'light','Ayağa kalktı! 50 can');SFX.heal()},500);bshake(k==='w'?1.4:.7);bnum(ne,k==='i'?'Bağışık':'−'+ev.d,k==='w'?'x':k?'w':'');if(ne&&ev.d)ne.classList.add('hit');
+  if(s==='me'){dq('hit',A.c.el);if(k==='w')dq('weak')}SFX.hit(A.c.el,k);if(ev.stood)setTimeout(()=>{ringFx(ne,'light','Ayağa kalktı! 50 can');SFX.heal()},500);if(ev.lst)setTimeout(()=>{ringFx(ne,'light','Işık Kristali: 1 canla ayakta!');SFX.heal()},350);bshake(k==='w'?1.4:.7);bnum(ne,k==='i'?'Bağışık':'−'+ev.d,k==='w'?'x':k?'w':'');if(ne&&ev.d)ne.classList.add('hit');
   if(ev.coin!==undefined)setTimeout(()=>bnum(na,ev.coin?'Tura! +'+FXV.coin:'Yazı','x'),150);
   if(ev.shield)setTimeout(()=>ringFx(ne,'earth','Kalkan!'),200);if(ev.sn!=null)setTimeout(()=>{const e=elOf(s,ev.sn);if(e){bnum(e,'−40','x');ringFx(e,'blood','Son Nefes')}},500);if(ev.bag)setTimeout(()=>ringFx(na,A.c.el,'Bağ +%15'),120);
   if(ev.leech)setTimeout(()=>{ringFx(na,'water','+'+ev.leech+' can'+(ev.leechUp?' · kalıcı +50':''));SFX.heal()},450);if(ev.mill)setTimeout(()=>ringFx(ne,'shadow','Bir kart desteye döndü'),450);
@@ -3101,7 +3112,7 @@ function renderRules(){
   <div class="box"><p><b>Deste:</b> en fazla <code>${BAT.deck}</code> kartlık desteyle savaşırsın. Savaşa girmek için destede en az <code>${DECK_MIN_C}</code> yaratık olmalı; boş yerler otomatik doldurulmaz, sadece destedeki kartlarla oynarsın. Arena, macera ve kule için ayrı deste seçebilirsin (Koleksiyon → Destelerim). Destede en fazla <code>${BAT.maxS}</code> destek kartı olur; yaratıkların toplamı en fazla <code>${BAT.budget}</code> puan (Yaygın ${BAT.pts[0]}, Nadir ${BAT.pts[1]}, Destansı ${BAT.pts[2]}, Efsanevi ${BAT.pts[3]}). Aynı karttan 1 tane konur.</p>
   <p><b>Savaş:</b> Elinde en fazla <code>${BAT.hand}</code> kart, sahada <code>${BAT.field}</code> yaratık olur. Kart oynadıkça desteden yenisi gelir. İki tarafın da <code>${BAT.lives}</code> canı var: yenilen yaratık 1 can götürür (EX 2, Ezeli 3). Canları bitiren kazanır. Toplam süre <code>${BAT.time/60}</code> dakika; süre dolarsa canı çok olan, eşitse daha çok hasar veren kazanır.</p>
   <p>Sırayla birer saldırı yapılır. Saldıran kart normalde ilk saldırısıyla vurur. Sahada bir tur saldırmadan bekleyen kart <b>dolar</b> ve sonraki vuruşunu güçlü ikinci saldırısıyla yapar (yarı dolu kartın alt kenarı, tam dolu kartın bütün çerçevesi parlar).</p>
-  <p><b>Destek kartları</b> ödüllerden gelir, turda 1 tane oynanır: tür taşları (Ateş Taşı, Su İncisi, Toprak Taşı, Hava Tüyü, Işık Kristali, Gölge Taşı, <b>Metal Taşı</b>, <b>Zehir Şişesi</b>) aynı türden bir yaratığa +30 can ve +10 hasar verir; <b>Evrim Taşı</b> temel bir yaratığı yenilene kadar evrimleştirir (evrimi koleksiyonunda olmalı).</p>
+  <p><b>Destek kartları</b> ödüllerden gelir, turda 1 tane oynanır: tür taşları (Ateş Taşı, Su İncisi, Toprak Taşı, Hava Tüyü, Işık Kristali, Gölge Taşı, <b>Metal Taşı</b>, <b>Zehir Şişesi</b>) aynı türden bir yaratığa takılır. Her taşın kendine özgü gücü var: ${['fire','water','earth','air','light','shadow','metal','poison'].map(k=>`<b>${SUPN[k]}</b> ${stShort(k)}, ${STB[k].x}`).join('; ')}; <b>Evrim Taşı</b> temel bir yaratığı yenilene kadar evrimleştirir (evrimi koleksiyonunda olmalı).</p>
   <p>Zayıflık: hasar <code>×${WEAK}</code>. Direnç: hasar <code>−20</code> (en az 10 geçer). Bağışık: hiç hasar almaz. Tablo <b>Metal</b> ve <b>Zehir</b> dahil 8 türü gösterir:</p>${typeChart()}
   <p><b>Tür yetenekleri</b> her kartın kendisindedir ve evrimle güçlenir (Temel / 1. evrim / 2. evrim; Efsanevi ve Kadim 2. evrim sayılır). Kötü etkiler (yanık, zehir, kanama) sahibinin tur başında hasar verir:</p><div class="scroll"><table><tr><th>Tür</th><th>Yetenek</th><th>Değer</th></tr><tr><td>Toprak</td><td style="white-space:normal">Canı fazla, saldırısı düşük</td><td>can +%${Math.round((EA.hp-1)*100)}, saldırı −%${Math.round((1-EA.at)*100)}</td></tr><tr><td>Su</td><td style="white-space:normal">Kendi tur başında yanındaki kendi kartlarına can</td><td>+${TV.water.join('/')}</td></tr><tr><td>Ateş</td><td style="white-space:normal">Vurunca diğer rakip kartlara sıçrama hasarı</td><td>${TV.fire.join('/')}</td></tr><tr><td>Zehir</td><td style="white-space:normal">Vurduğu karta 2 tur zehir; zehirli kart ölürse zehir bir kez yanındaki karta bulaşır</td><td>${TV.poison.join('/')}</td></tr><tr><td>Metal</td><td style="white-space:normal">Vurduğu karta 2 tur kanama</td><td>${TV.metal.join('/')}</td></tr><tr><td>Gölge</td><td style="white-space:normal">Vurduğu kartın kötü etkileri 2 tur artar</td><td>×${SHM.join('/')}</td></tr><tr><td>Işık</td><td style="white-space:normal">Tur başında kendi kartlarının her kötü etkisini bu ihtimalle siler</td><td>%${LIP.join('/')}</td></tr><tr><td>Hava</td><td style="white-space:normal">İkinci vuruş ihtimali; vuruş başı hasar</td><td>%${AIRP.join('/')} · %${AIRD.map(x=>x*100).join('/')}</td></tr></table></div><p>Efektler: <b>yanma</b> (vurulan kart, sahibinin sonraki 2 turunun başında ${FXV.burn} hasar alır), <b>sıçrama</b> (rakibin sahadaki diğer kartlarına ${FXV.splash}), <b>iyileşme</b> (saldıran ${FXV.heal} can kazanır), <b>yazı-tura</b> (%50 ihtimalle +${FXV.coin}), <b>geri tepme</b> (saldıran kendine ${FXV.recoil} hasar verir).</p>
   <p><b>Arena rakipleri:</b> Bronz ve Gümüş ligde rakipler sadece Yaygın kart kullanır; lig yükseldikçe rakipler güçlenir. Üst üste 3 yenilgiden sonra bir sonraki rakip daha kolay olur.</p>
@@ -3230,7 +3241,7 @@ document.addEventListener('pointerdown',e=>{if(e.target.closest('.btn,.tgo,nav b
 // dosyaları telefonda saklayan servis: içeriği değişen bir görsel/ses olursa ASSET_V artırılır
 // SÜRÜM KONTROLÜ: yeni sürüm yayınlanınca APP_V ve version.txt birlikte artırılır.
 // İnternet varken oyun arada bir version.txt'ye bakar; farklıysa üstte 'Yeni sürüm hazır · Yenile' çıkar (savaş sırasında beklenir).
-const APP_V='2026.11.29-10';
+const APP_V='2026.11.29-11';
 function verCheck(){if(window.claude||!navigator.onLine)return;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=(t||'').trim();if(/^[\w.-]{3,40}$/.test(t)&&t!==APP_V){window.__upd=t;updShow()}}).catch(()=>{})}
 function updShow(){if(!window.__upd||document.getElementById('updb'))return;if(B&&!B.over){window.__updLater=1;return}
