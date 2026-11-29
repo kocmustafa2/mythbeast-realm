@@ -1607,7 +1607,7 @@ const ic=(n,c='si')=>`<img class="${c}" src="img/ic/${n}.webp" alt="" draggable=
 const FXI={burn:'burn',splash:'claw',heal:'heal',coin:'coin',recoil:'weak'};
 const FXS={burn:'Yakar',splash:'Dalga',heal:'İyileşir',coin:'Yazı-tura',recoil:'Geri teper'};
 // diğer kartlara sıçrayan saldırının adı saldıran kartın türüne göre değişir
-const SPN={fire:'Ateş Sıçraması',water:'Tsunami',earth:'Toprak Kayması',air:'Dalga',light:'Kutsal Işık',shadow:'Yutan Sis',metal:'Derin Kesik',poison:'Zehir Bulaşı'};
+const SPN={fire:'Ateş Sıçraması',water:'Tsunami',earth:'Toprak Kayması',air:'Ölüm Kasırgası',light:'Kutsal Işık',shadow:'Yutan Sis',metal:'Derin Kesik',poison:'Zehir Bulaşı'};
 const spN=el=>SPN[el]||'Dalga',fxS=(c,fx)=>fx==='splash'?spN(c&&c.el):FXS[fx],fxT=(c,fx)=>fx==='splash'?`${spN(c&&c.el)}: rakibin sahadaki diğer kartlarına da ${FXV.splash} hasar.`:FX[fx].t;
 
 const en=(el,cls='')=>`<i class="en ${cls}" style="--ec:var(--ec-${el})">${icon(el)}</i>`;
