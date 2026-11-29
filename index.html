@@ -3241,7 +3241,7 @@ document.addEventListener('pointerdown',e=>{if(e.target.closest('.btn,.tgo,nav b
 // dosyaları telefonda saklayan servis: içeriği değişen bir görsel/ses olursa ASSET_V artırılır
 // SÜRÜM KONTROLÜ: yeni sürüm yayınlanınca APP_V ve version.txt birlikte artırılır.
 // İnternet varken oyun arada bir version.txt'ye bakar; farklıysa üstte 'Yeni sürüm hazır · Yenile' çıkar (savaş sırasında beklenir).
-const APP_V='2026.11.29-12';
+const APP_V='2026.11.29-13';
 function verCheck(){if(window.claude||!navigator.onLine)return;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=(t||'').trim();if(/^[\w.-]{3,40}$/.test(t)&&t!==APP_V){window.__upd=t;updShow()}}).catch(()=>{})}
 function updShow(){if(!window.__upd||document.getElementById('updb'))return;if(B&&!B.over){window.__updLater=1;return}
@@ -3256,9 +3256,14 @@ const ASSET_V=14;try{if('serviceWorker' in navigator&&location.protocol==='https
   const own=ALLC().filter(c=>owned(c.id)).map(c=>c.id),rest=ALLC().map(c=>c.id).filter(id=>!own.includes(id));
   const L=[...own,...rest].map(id=>`img/t/${id}.webp`);
   L.push('img/back.webp','img/pack.webp','img/packbg.jpg','img/menubg.jpg','img/arena2.jpg','img/lgbg.jpg','img/fr_leg.webp','img/panel.webp','img/ic/chest.webp','img/ic/gift.webp','img/ic/legmed.webp');
-  ['fire','water','earth','air','light','shadow'].forEach(e=>['a','b','c'].forEach(v=>L.push(`img/fr_${e}_${v}.webp`)));L.push('img/pack3.webp');for(let k=0;k<LEAGUES.length;k++)L.push(`img/lg/${k}.webp`);
-  let i=0;const next=()=>{if(i>=L.length)return;const im=new Image();im.decoding='async';im.onload=im.onerror=()=>setTimeout(next,0);im.src=L[i++]};
-  setTimeout(()=>{for(let k=0;k<5;k++)next()},150)})();
+  ['fire','water','earth','air','light','shadow'].forEach(e=>['a','b','c'].forEach(v=>L.push(`img/fr_${e}_${v}.webp`)));L.push('img/pack3.webp');
+  L.unshift(...L.splice(L.indexOf('img/back.webp'),L.length));   // önce çerçeveler, arka plan ve paketler; kart resimleri sonrafor(let k=0;k<LEAGUES.length;k++)L.push(`img/lg/${k}.webp`);
+  // Ön yükleme ekrandaki asıl görsellerle yarışmasın: 6 sn sonra başlar, aynı anda 2 dosya, savaş/paket açılışı sırasında bekler,
+  // veri tasarrufu ya da yavaş bağlantıda (2G/3G) hiç yapılmaz. İnen dosyalar telefonda saklanır (sw.js), sonraki açılışlar hızlı olur.
+  const cn=navigator.connection;if(cn&&(cn.saveData||/(^|-)(2g|3g)$/.test(cn.effectiveType||'')))return;
+  const busy=()=>(B&&!B.over)||document.hidden||!!document.querySelector('#ov.on.scene');
+  let i=0;const next=()=>{if(i>=L.length)return;if(busy()){setTimeout(next,2500);return}const im=new Image();im.decoding='async';try{im.fetchPriority='low'}catch(e){}im.onload=im.onerror=()=>setTimeout(next,40);im.src=L[i++]};
+  setTimeout(()=>{for(let k=0;k<2;k++)next()},6000)})();
 
 /* ---------- AYARLAR ---------- */
 /* ---------- PROFİL: RESİM, İSTATİSTİK, MAÇ GEÇMİŞİ, BAŞARIMLAR ---------- */

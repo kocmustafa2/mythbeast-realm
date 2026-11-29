@@ -1,0 +1,12 @@
+# Görseller, sesler ve fontlar tarayıcıda saklansın (her açılışta sunucuya tekrar sorulmasın).
+# 1 gün taze kabul edilir, sonraki 30 gün içinde arkada sessizce güncellenir.
+# Bir görselin içeriğini aynı adla değiştirirsen en geç bir gün içinde herkese yansır (sw.js ASSET_V artırılırsa hemen).
+/img/*
+  ! Cache-Control
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
+/snd/*
+  ! Cache-Control
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
+/font/*
+  ! Cache-Control
+  Cache-Control: public, max-age=604800
