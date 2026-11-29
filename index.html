@@ -2710,7 +2710,7 @@ const FX_ALIAS={light:['energy','brightness(1.15)'],shadow:['air','hue-rotate(35
 const FX_HAVE=new Set(['fire','water','earth','air','light','shadow','ko','heal','guard','energy']);
 function bfx(){}   // vuruş efektleri kaldırıldı (yeniden tasarlanacak)
 function bshake(k=1){const m=document.querySelector('.ar2');if(m)m.animate([{transform:'none'},{transform:`translate(${-8*k}px,${4*k}px)`},{transform:`translate(${7*k}px,${-5*k}px)`},{transform:`translate(${-4*k}px,${3*k}px)`},{transform:'none'}],{duration:350})}
-function bnum(el,txt,cls){if(!el)return;const r=el.getBoundingClientRect(),d=document.createElement('div');d.className='dmg fixed '+(cls||'');d.textContent=txt;d.style.left=r.left+r.width/2+'px';d.style.top=r.top+r.height*.3+'px';document.body.appendChild(d);setTimeout(()=>d.remove(),1150)}
+function bnum(el,txt,cls){el=liveEl(el);if(!el)return;const r=el.getBoundingClientRect();if(r.width<4)return;const d=document.createElement('div');d.className='dmg fixed '+(cls||'');d.textContent=txt;d.style.left=r.left+r.width/2+'px';d.style.top=r.top+r.height*.3+'px';document.body.appendChild(d);setTimeout(()=>d.remove(),1150)}
 const curAtk=f=>f.ch&&f.c.atks[1]?f.c.atks[1]:f.c.atks[0];
 const FXS={burn:'Yakar',splash:'Sıçrar',heal:'İyileşir',coin:'Yazı-tura',recoil:'Geri teper'};
 const FXL={burn:`vurduğu kart 2 tur ${FXV.burn} hasar alır`,splash:`diğer rakip kartlara da ${FXV.splash} hasar`,heal:`saldıran ${FXV.heal} can kazanır`,coin:`%50 ihtimalle +${FXV.coin} hasar`,recoil:`saldıran kendine ${FXV.recoil} hasar verir`};
@@ -2747,10 +2747,12 @@ async function endBattle(win){
 /* ---------- DESTEK ANİMASYONLARI ---------- */
 const AUC={metal:'#c6d0de',poison:'#b6ff2a',blood:'#ff2a2a',earth:'#7ee05a',water:'#4cc4ff',fire:'#ff7a3d',light:'#ffd84a',shadow:'#b07bff',air:'#d6ecff'};
 // kartın etrafında renkli halka + yükselen etiket
-function ringFx(el,type,label,delay=0){if(!el)return;setTimeout(()=>{SFX.aura(type);
+// ekran yeniden çizilince eski kart öğesi sayfadan kopar (kutusu 0×0 → yazı sol üst köşede çıkardı): aynı yerdeki yeni öğeyi bul
+function liveEl(el){if(!el)return null;if(el.isConnected)return el;const d=el.dataset||{};return d.s!=null&&d.i!=null?elOf(d.s,d.i):d.u!=null?document.querySelector(`.bk[data-u="${d.u}"]`):null}
+function ringFx(el,type,label,delay=0){if(!el)return;setTimeout(()=>{el=liveEl(el);if(!el)return;SFX.aura(type);
   const r=document.createElement('div');r.className='bring';r.style.setProperty('--rc',AUC[type]);el.appendChild(r);setTimeout(()=>r.remove(),1100);
-  if(label){const rc=el.getBoundingClientRect(),t=document.createElement('div');t.className='bchip';t.style.setProperty('--rc',AUC[type]);t.innerHTML=`${icon(type)}<b>${label}</b>`;
-    t.style.left=rc.left+rc.width/2+'px';t.style.top=rc.top+rc.height*.45+'px';document.body.appendChild(t);setTimeout(()=>t.remove(),1300)}
+  if(label){const rc=el.getBoundingClientRect(),t=document.createElement('div');t.className='bchip';t.style.setProperty('--rc',AUC[type]);t.innerHTML=`${icon(type)}<b>${label}</b>`;if(rc.width>=4){
+    t.style.left=rc.left+rc.width/2+'px';t.style.top=rc.top+rc.height*.45+'px';document.body.appendChild(t);setTimeout(()=>t.remove(),1300)}}
   for(let k=0;k<6;k++){const p=document.createElement('i');p.className='bspk';p.style.background=AUC[type];el.appendChild(p);
     p.animate([{transform:`translate(${20+Math.random()*60}%,90%) scale(1)`,opacity:1},{transform:`translate(${20+Math.random()*60}%,${-10-Math.random()*30}%) scale(.3)`,opacity:0}],{duration:900+Math.random()*400,delay:Math.random()*200,fill:'forwards'}).finished.then(()=>p.remove()).catch(()=>p.remove())}
 },delay)}
@@ -3162,7 +3164,7 @@ document.addEventListener('pointerdown',e=>{if(e.target.closest('.btn,.tgo,nav b
 // dosyaları telefonda saklayan servis: içeriği değişen bir görsel/ses olursa ASSET_V artırılır
 // SÜRÜM KONTROLÜ: yeni sürüm yayınlanınca APP_V ve version.txt birlikte artırılır.
 // İnternet varken oyun arada bir version.txt'ye bakar; farklıysa üstte 'Yeni sürüm hazır · Yenile' çıkar (savaş sırasında beklenir).
-const APP_V='2026.11.29-5';
+const APP_V='2026.11.29-6';
 function verCheck(){if(window.claude||!navigator.onLine)return;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=(t||'').trim();if(/^[\w.-]{3,40}$/.test(t)&&t!==APP_V){window.__upd=t;updShow()}}).catch(()=>{})}
 function updShow(){if(!window.__upd||document.getElementById('updb'))return;if(B&&!B.over){window.__updLater=1;return}
