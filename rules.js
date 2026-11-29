@@ -385,7 +385,7 @@ const fresh=()=>({gold:ECON.startGold,dust:0,free:ECON.freePacks,owned:{},pity:0
    EKONOMİ — sadece bu fonksiyonlar altın, kart, toz, paket vb. değiştirir.
    ===================================================================== */
 // Sunucunun sahip olduğu alanlar: istemcinin kaydetme isteği bunları DEĞİŞTİREMEZ.
-const ECON_KEYS=['gold','dust','free','owned','shiny','sup','supV','supV2','pity','xp','lvl','opened','trophy','bestLg','wins','losses',
+const ECON_KEYS=['gold','dust','free','owned','shiny','sup','supV','supV2','pity','xp','lvl','opened','trophy','bestLg','topLg','ls','lsPk','lsR','wins','losses',
   'streak','lstreak','chest','chests','hist','gift','gt','advC','advV','exB','rqT','dn','dq','rare','tp','uidN','tut','bt','bl',
   'av','bestStk','dnTot','evoN','awkN','ssBest','ach','achC','rq','lgn','lv','ss','ks','tw','twd','dr','drN','drBest','ev','pz','pzN','cbd','mer'];
 // İstemcinin değiştirebildiği zararsız alanlar (ayarlar, deste seçimi, ipuçları).
@@ -493,7 +493,7 @@ function battleEnd(st,p,ctx){const bt=st.bt,now=ctx.now;
   st.trophy=Math.max(0,(st.trophy||0)+R.dt);if(win)st.wins++;else st.losses++;
   st.hist=[...(st.hist||[]),{w:win?1:0,dt:R.dt}].slice(-5);
   R.tutEnd=0;if(st.tut===6){st.tut=8;st.free++;R.tutEnd=1}
-  R.lg1=lgOf(st.trophy);R.reward=0;if(R.lg1>(st.bestLg||0)){for(let k=(st.bestLg||0)+1;k<=R.lg1;k++)R.reward+=LEAGUES[k].reward;st.free+=R.reward;st.bestLg=R.lg1}
+  R.lg1=lgOf(st.trophy);R.reward=0;if(R.lg1>(st.bestLg||0)){for(let k=(st.bestLg||0)+1;k<=R.lg1;k++)R.reward+=LEAGUES[k].reward;st.free+=R.reward;st.bestLg=R.lg1}st.lsPk=Math.max(st.lsPk||0,R.lg1);st.topLg=Math.max(st.topLg||0,R.lg1);
   R.trophy=st.trophy;R.streak=st.streak||0;R.chestP=st.chest||0;return R}
 
 // Bitmeden terk edilen arena savaşı yenilgi sayılır (kaybedeceğini görünce sayfayı yenileyip kaçmayı önler).
@@ -658,8 +658,9 @@ function openOne(st,p,rng,now){const set=tutOn(st)?1:setArg(p.set);
     res.sort((x,y)=>BY[x.id].r-BY[y.id].r||(x.isNew-y.isNew));   // en nadir en sona
     const from={lvl:st.lvl,xp:st.xp},ups=addXp(st,xpGain);st.opened++;
     return{res,xp:{from,gain:xpGain,ups},pityHit:pityBefore+1>=PACK.pity}}
-function act(st,a,p,ctx){p=p||{};const rng=ctx.rng,now=ctx.now;normalize(st,ctx);
+function act(st,a,p,ctx){p=p||{};const rng=ctx.rng,now=ctx.now;normalize(st,ctx);lsTick(st,now,rng);
   switch(a){
+  case 'ls_sync':return{lsR:st.lsR||null};
   case 'pack':return openOne(st,p,rng,now);
   // toplu açma: 20. seviye ve üstü; 5/10/20 paket tek istekte, altın biterse açılabildiği kadar
   case 'pack_multi':{const n=[5,10,20].includes(+p.n)?+p.n:0;if(!n)throw uerr('Geçersiz adet.');if((st.lvl||1)<MULTI_LVL)throw uerr(MULTI_LVL+'. seviyede açılır.');if(tutOn(st))throw uerr('Önce öğreticiyi bitir.');
@@ -742,6 +743,20 @@ const seasonEnd=id=>(id+1)*SEASON.week+SEASON.offset;
 function seasonRewardFor(rows){const P=rows.filter(r=>(r.wins||0)+(r.losses||0)>0).sort((a,b)=>(b.pts-a.pts)||((b.wins||0)-(a.wins||0)));
   const i=P.findIndex(r=>r.me);if(i<0)return null;const rank=i+1;
   const top=P.length>=SEASON.minPlayers&&rank<=3?SEASON.rewards[rank-1]:null;return{rank,n:P.length,...(top||SEASON.part),top:!!top}}
+/* ---------- LİG SEZONU: her 4 haftada bir (haftalık sezonla aynı anda, pazar 07:00 TSİ) yumuşak lig sıfırlaması ----------
+   İlk lig sezonu 29 Kasım 2026 pazar 07:00'de bitti (haftalık sezon 2969 başı). Sıfırlamada: sezonda ulaşılan en yüksek lige göre ödül,
+   900 kupanın üstü yarıya iner, 'ulaşılan en yüksek lig' yeni lige çekilir (lig atlama paketleri yeniden kazanılır). topLg: tüm zamanların en iyisi (profil/başarım). */
+const LSN={weeks:4,anchor:2969,floor:900,
+  rw:[{g:200},{g:400,pk:1},{g:700,pk:2},{g:1000,pk:3},{g:1500,pk:4,ks:1},{g:2000,pk:5,ks:2},{g:2500,pk:6,ks:3},{g:3000,pk:8,ks:4},{g:4000,pk:10,ks:5}]};
+const lsOf=now=>Math.floor((seasonOf(now)-LSN.anchor)/LSN.weeks);
+const lsEnd=id=>seasonEnd(LSN.anchor+(id+1)*LSN.weeks-1);
+const lsSoft=t=>t>LSN.floor?LSN.floor+Math.floor((t-LSN.floor)/2):t;
+function lsTick(st,now,rng){const cur=lsOf(now);st.topLg=Math.max(st.topLg||0,st.bestLg||0);
+  if(st.ls==null&&!(st.wins||0)&&!(st.losses||0)&&!(st.trophy||0)){st.ls=cur;st.lsPk=0;return null}   // yeni hesap: sıfırlama/ödül yok
+  if(st.ls!=null&&st.ls>=cur)return null;
+  const pk=Math.min(LEAGUES.length-1,Math.max(st.lsPk!=null?st.lsPk:(st.bestLg||0),lgOf(st.trophy||0))),rw=LSN.rw[pk],from=st.trophy||0,to=lsSoft(from);
+  st.gold=(st.gold||0)+(rw.g||0);st.free=(st.free||0)+(rw.pk||0);let el=null;if(rw.ks){el=ELS[Math.floor((rng||Math.random)()*ELS.length)];giveKS(st,el,rw.ks)}
+  st.trophy=to;st.bestLg=lgOf(to);st.lsPk=st.bestLg;st.ls=cur;st.lsR={id:cur-1,lg:pk,g:rw.g||0,pk:rw.pk||0,ks:rw.ks||0,el,from,to};return st.lsR}
 function seasonGive(st,rw){st.free+=rw.pk||0;st.gold+=rw.g||0;if(rw.rank&&(!st.ssBest||rw.rank<st.ssBest))st.ssBest=rw.rank;return rw}
 /* ---------- KLAN VE KART İSTEME ---------- */
 const CLAN={cost:500,max:30,nameMin:3,nameMax:20,descMax:80};
@@ -777,7 +792,7 @@ const ACH=[
   {id:'w200',n:'Arena Efsanesi',d:'Arenada 200 galibiyet',g:200,v:s=>s.wins||0},
   {id:'s5',n:'Seri Avcısı',d:'Üst üste 5 galibiyet',g:5,v:s=>s.bestStk||0},
   {id:'s10',n:'Durdurulamaz',d:'Üst üste 10 galibiyet',g:10,v:s=>s.bestStk||0},
-  ...[1,2,3,4,5,6,7,8].map(k=>({id:'lg'+k,n:LEAGUES[k].n+' Lig',d:LEAGUES[k].n+' lige yüksel',g:1,v:s=>(s.bestLg||0)>=k?1:0,lg:k})),
+  ...[1,2,3,4,5,6,7,8].map(k=>({id:'lg'+k,n:LEAGUES[k].n+' Lig',d:LEAGUES[k].n+' lige yüksel',g:1,v:s=>Math.max(s.bestLg||0,s.topLg||0)>=k?1:0,lg:k})),
   {id:'p10',n:'Paket Meraklısı',d:'10 paket aç',g:10,v:s=>s.opened||0},
   {id:'p50',n:'Paket Avcısı',d:'50 paket aç',g:50,v:s=>s.opened||0},
   {id:'p200',n:'Paket Ustası',d:'200 paket aç',g:200,v:s=>s.opened||0},
@@ -812,7 +827,7 @@ const MR={ELS,round5,round10,RAR,TYPE_HP,TYPE_RET,DMG,ATK,FXV,FX,atkDmg,PACK,pac
   ADV_CH,ADV_RULE,ADV_N,ADV_P,advStage,advStageX,advEX,TUT,fresh,
   PRL,PRL_OFF,PRL_MUL,PRL_PACK,SETS,prlOf,givePrl,ECON_KEYS,CLIENT_KEYS,BATTLE_MIN_MS,BATTLE_PER_HOUR,own,tutOn,roll,drawCard,rollPack,copies,canEvo,canAwaken,giveSup,rndSup,addXp,
   giftTick,dayKey,dqList,dqInc,normalize,mergeClient,act,pubStats,avatarOf,ACH,ACH_RW,achList,achSync,achUnclaimed,
-  SEASON,seasonOf,seasonEnd,seasonRewardFor,seasonGive,
+  SEASON,seasonOf,seasonEnd,seasonRewardFor,seasonGive,LSN,lsOf,lsEnd,lsSoft,lsTick,
   LOGIN,loginCan,loginClaim,LV,lvable,lvOf,lvCost,lvCard,canLv,giveSS,giveKS,TOWER,twBoss,twBig,twMini,towerStage,twDone,twLeft,T_N,givePrlEl,pubLv,
   CLAN,REQ,reqable,reqCheck,reqOpen,dnLeft,donateCheck,donateGive,donateGet,clanPay};
 G.MR=MR;

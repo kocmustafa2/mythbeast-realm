@@ -768,7 +768,7 @@ async function handleApi(req, env, path) {
       view = { own, lv: MR.pubLv(st), deck: p ? JSON.parse(p.deck) : [] };
     }
     return json({ name: o.name, av: MR.avatarOf(st), clan: mc ? mc.name : null, rel, view,
-      stats: { tr: st.trophy || 0, lg: MR.lgOf(st.trophy || 0), bestLg: st.bestLg || 0, lvl: st.lvl || 1, w: st.wins || 0, l: st.losses || 0,
+      stats: { tr: st.trophy || 0, lg: MR.lgOf(st.trophy || 0), bestLg: Math.max(st.bestLg || 0, st.topLg || 0), lvl: st.lvl || 1, w: st.wins || 0, l: st.losses || 0,
         bestStk: st.bestStk || 0, opened: st.opened || 0, col: N, tot: MR.N, advC: Math.min(MR.ADV_N, st.advC || 0), advN: MR.ADV_N, dnTot: st.dnTot || 0, ssBest: st.ssBest || 0 },
       ach: MR.achList(st, x), matches });
   }

@@ -1442,7 +1442,7 @@ body.nui .frp{animation:popin .25s ease}
 <div id="title"><div class="tbg"></div><div class="tlogo"><img class="tlimg" src="img/logo.webp" alt="Mythbeast Realm"><span class="t3">Seri 1 · Elementler</span></div>
 <button class="sndb tsnd" id="tsnd" aria-label="Ses"></button><div class="tbtm"><button class="tgo" id="tgo" aria-label="Oyna"><img src="img/btn_play.webp" alt="Oyna"></button><p class="tinfo" id="tinfo"></p></div></div>
 
-<script src="rules.js?v=36"></script>
+<script src="rules.js?v=37"></script>
 <script>
 {
 // Ortak kurallar (rules.js): kart verisi ve ekonomi. Oyun ve sunucu aynı dosyayı kullanır.
@@ -2427,7 +2427,7 @@ function coreHit(X,s,ai,ti){
 }
 function trophyIcon(){return `<svg class="tri" viewBox="0 0 24 24"><path d="M6 3h12v3h3v3a4 4 0 01-4 4h-.5A6 6 0 0113 16.9V19h3v2H8v-2h3v-2.1A6 6 0 017.5 13H7a4 4 0 01-4-4V6h3zm-1 5v1a2 2 0 002 2V8zm14 0h-2v3a2 2 0 002-2z" fill="#ffc94a" stroke="#7a4a00" stroke-width=".8"/></svg>`}
 function leagueCard(){const t=S.trophy||0,i=lgOf(t),L=LEAGUES[i],nx=LEAGUES[i+1];
-  return `<div class="lgc" style="--lc:${L.col}">${lgBadge(i,1)}<div class="lgi"><b>${L.n} Ligi</b><span>${trophyIcon()}${t} kupa</span>${nx?`<div class="lgbar"><i style="width:${(t-L.min)/(nx.min-L.min)*100}%"></i></div><small>${nx.n} için ${nx.min-t} kupa daha · rakipler güçlenir, ödül artar</small>`:'<small>En yüksek lig!</small>'}</div></div>
+  return `<div class="lgc" style="--lc:${L.col}">${lgBadge(i,1)}<div class="lgi"><b>${L.n} Ligi</b><span>${trophyIcon()}${t} kupa</span>${nx?`<div class="lgbar"><i style="width:${(t-L.min)/(nx.min-L.min)*100}%"></i></div><small>${nx.n} için ${nx.min-t} kupa daha · rakipler güçlenir, ödül artar</small>`:'<small>En yüksek lig!</small>'}<small class="lsnx">Lig sezonu ${snLeft(MR.lsEnd(MR.lsOf(Date.now()))-Date.now())} sonra biter: ödül + 900 üstü kupaların yarısı silinir</small></div></div>
   <div class="lgrow">${LEAGUES.map((l,k)=>`<div class="lgs${k===i?' on':''}${k>i?' lock':''}">${lgBadge(k)}<span>${l.n}</span><small>${l.min}</small></div>`).join('')}</div>`}
 function renderArena(){
   if(B)return renderBattle();
@@ -3160,7 +3160,7 @@ document.addEventListener('pointerdown',e=>{if(e.target.closest('.btn,.tgo,nav b
 // dosyaları telefonda saklayan servis: içeriği değişen bir görsel/ses olursa ASSET_V artırılır
 // SÜRÜM KONTROLÜ: yeni sürüm yayınlanınca APP_V ve version.txt birlikte artırılır.
 // İnternet varken oyun arada bir version.txt'ye bakar; farklıysa üstte 'Yeni sürüm hazır · Yenile' çıkar (savaş sırasında beklenir).
-const APP_V='2026.11.29-2';
+const APP_V='2026.11.29-3';
 function verCheck(){if(window.claude||!navigator.onLine)return;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=(t||'').trim();if(/^[\w.-]{3,40}$/.test(t)&&t!==APP_V){window.__upd=t;updShow()}}).catch(()=>{})}
 function updShow(){if(!window.__upd||document.getElementById('updb'))return;if(B&&!B.over){window.__updLater=1;return}
@@ -3198,7 +3198,7 @@ function nuiProf(j,st,lg,rate,done,R){const L=LEAGUES[lg],ring=(p,c,t,l)=>`<div 
     <div class="pfava${R.self?' me':''}"><i></i><img src="img/t/${j.av}.webp" alt=""><b>${st.lvl}</b>${R.self?'<em>✎</em>':''}</div>
     <div class="pfhn"><b>${escH(j.name)}</b>${j.clan?`<small>🛡️ ${escH(j.clan)}</small>`:'<small>Klansız</small>'}
       <div class="pflg"><img src="img/lg/${lg}.webp" alt=""><span>${L.n} Ligi</span><em>🏆 ${st.tr}</em></div>
-      <small class="pfbest">En iyi: ${LEAGUES[Math.min(st.bestLg,LEAGUES.length-1)].n}${st.ssBest?` · Sezon ${st.ssBest}.`:''}</small></div></div>
+      <small class="pfbest">En iyi: ${LEAGUES[Math.min(Math.max(st.bestLg||0,st.topLg||0),LEAGUES.length-1)].n}${st.ssBest?` · Sezon ${st.ssBest}.`:''}</small></div></div>
   <div class="pfbtn">${btns}</div>
   <div class="pkrs">${ring(rate,'#3fd18f','%'+rate,'Kazanma')}${ring(st.col/st.tot*100,'#ffcf6a',st.col,'Koleksiyon')}${ring(st.advC/st.advN*100,'#7ad8ff',st.advC,'Macera')}${ring(done/j.ach.length*100,'#ff7ad9',done,'Başarım')}</div>
   <div class="pfmini"><div><b>${st.w}<small>G</small> ${st.l}<small>M</small></b><span>Arena</span></div><div><b>${st.bestStk}</b><span>En uzun seri</span></div><div><b>${st.opened}</b><span>Açılan paket</span></div><div><b>${st.dnTot}</b><span>Bağış</span></div></div>
@@ -3218,7 +3218,7 @@ async function openProfile(name){if(window.claude)return;const ov=$('#ov');const
   const st=j.stats,lg=Math.min(st.lg,LEAGUES.length-1),rate=st.w+st.l?Math.round(st.w/(st.w+st.l)*100):0,done=j.ach.filter(a=>a.done).length;
   const R=j.rel;
   if(NUI())shell(nuiProf(j,st,lg,rate,done,R));else shell(`<div class="pfh"><div class="pfav"><img class="pfi" src="img/t/${j.av}.webp" alt=""><img class="avlg" src="img/lg/${lg}.webp" alt=""></div>
-      <div class="pfn"><b>${escH(j.name)}</b><small>${j.clan?'🛡️ '+escH(j.clan)+' · ':''}Seviye ${st.lvl}</small><small>${LEAGUES[lg].n} Ligi · 🏆 ${st.tr} · En iyi: ${LEAGUES[Math.min(st.bestLg,LEAGUES.length-1)].n}</small></div></div>
+      <div class="pfn"><b>${escH(j.name)}</b><small>${j.clan?'🛡️ '+escH(j.clan)+' · ':''}Seviye ${st.lvl}</small><small>${LEAGUES[lg].n} Ligi · 🏆 ${st.tr} · En iyi: ${LEAGUES[Math.min(Math.max(st.bestLg||0,st.topLg||0),LEAGUES.length-1)].n}</small></div></div>
     <div class="pfbtn">${R.self?`<button class="btn alt" id="pfav">Profil resmini değiştir</button>`:`${R.friend||R.clanmate?`<button class="btn" id="pffight">Savaş</button>`:''}${j.view?'<button class="btn alt" id="pfdeck">Destesi</button><button class="btn alt" id="pfcards">Kartları</button>':''}${R.friend?'':R.pending?'<button class="btn alt" disabled>İstek bekliyor</button>':'<button class="btn alt" id="pfadd">Arkadaş ekle</button>'}`}</div>
     <p class="frh">İstatistikler</p>
     <div class="pfst"><div><b>${st.w}/${st.l}</b><small>Arena G/M</small></div><div><b>%${rate}</b><small>Kazanma</small></div><div><b>${st.bestStk}</b><small>En uzun seri</small></div>
@@ -3701,7 +3701,11 @@ function afterAuth(j,login){const a=accGet(),sv=j.save,r=sv&&sv.data;
   if(take)takeSave(r);else if(r)applySrv(r);   // ekonomi her zaman sunucudan
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
   if(!take)cloudPush();
-  if(!B)render();frBadge();seasonLoad()}
+  if(!B)render();frBadge();seasonLoad();lsCheck()}
+/* lig sezonu: süresi geçmişse sunucuda yumuşak sıfırlama + ödül (ls_sync), ödül ekranı bir kez gösterilir */
+async function lsCheck(){if(!cloudOn())return;try{if(S.ls==null||S.ls<MR.lsOf(Date.now())){await act('ls_sync');renderTop();if(!B)render()}}catch(e){}
+  const R=S.lsR;let seen=null;try{seen=localStorage.getItem('mr_lsSeen')}catch(e){}if(!R||String(R.id)===seen)return;try{localStorage.setItem('mr_lsSeen',String(R.id))}catch(e){}
+  rewardPop('Lig sezonu bitti!',[...rwG(R.g,R.pk),{k:'ks',n:R.ks,el:R.el}],`Bu sezon ulaştığın en yüksek lig: <b>${LEAGUES[R.lg].n}</b>.${R.from!==R.to?` Kupaların ${R.from} → ${R.to} oldu.`:''} Ligleri yeniden geçtikçe lig atlama paketlerini tekrar kazanırsın.`)}
 async function cloudInit(){if(window.claude)return;
   // giriş sonradan yapılsa da çalışsın diye dinleyici her zaman kurulur; içeride oturum kontrol edilir
   addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')cloudPush(true);else{flushPend();cloudPull();frBadge()}});
