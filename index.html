@@ -2626,7 +2626,7 @@ function renderBattle(){if(!B)return;document.body.dataset.fld=B.fld?B.fld.k:'';
   {const bp=$('#bpass');if(bp)bp.onclick=async()=>{if(!B||B.busy)return;B.busy=true;B.log='Pas geçtin';await foeMove()};
   const bf=$('#bfld');if(bf)bf.onclick=()=>toast(`Savaş alanı · ${B.fld.n}: ${B.fld.d}`);
   const ba=$('#bauto');if(ba)ba.onclick=()=>{if(!B)return;B.auto=!B.auto;try{localStorage.setItem('mr.auto',B.auto?'1':'')}catch(e){}B.lastAct=Date.now();renderBattle();if(B.auto&&autoDue())autoMove()}}
-  if(B.justCharged&&B.justCharged.length){const l=B.justCharged;B.justCharged=null;setTimeout(()=>l.forEach(u=>{const el=document.querySelector(`.bk[data-u="${u}"]`);if(el){bnum(el,'DOLDU!','x');el.classList.add('chpop')}}),60)}
+  if(B.justCharged&&B.justCharged.length){const l=B.justCharged;B.justCharged=null;setTimeout(()=>l.forEach(u=>{const el=document.querySelector(`.bk[data-u="${u}"]`);if(el){bnum(el,'⚡ GÜÇLÜ','x');el.classList.add('chpop')}}),60)}
   const a=$('#again');if(a)a.onclick=()=>{B=null;startBattle()};
   {const fa=$('#fagain');if(fa)fa.onclick=()=>{const fr=B.fr;B=null;startBattle(undefined,fr)};
    const fl=$('#fleave');if(fl)fl.onclick=()=>{B=null;document.body.classList.remove('inb');renderArena();scrollTo(0,0);openFriends()}}
@@ -2639,7 +2639,9 @@ function renderBattle(){if(!B)return;document.body.dataset.fld=B.fld?B.fld.k:'';
    const n1=$('#anext');if(n1)n1.onclick=()=>go(ai+1);const r1=$('#aretry');if(r1)r1.onclick=()=>go(ai);const m1=$('#amap');if(m1)m1.onclick=()=>go(null)}
   const l=$('#leave');if(l)l.onclick=()=>{B=null;document.body.classList.remove('inb');renderArena();scrollTo(0,0)};
 }
-async function flyTo(fromEl,toEl,html,dur=480){if(!fromEl||!toEl)return;const a=fromEl.getBoundingClientRect(),b=toEl.getBoundingClientRect(),d=document.createElement('div');d.className='bfly';d.innerHTML=html;document.body.appendChild(d);
+async function flyTo(fromEl,toEl,html,dur=480){if(!toEl)return;const b=toEl.getBoundingClientRect();let a=fromEl&&fromEl.getBoundingClientRect();
+  // kaynak görünmüyorsa (yeni arayüzde rakibin eli gizli: kutu 0×0, sol üst köşe) kart hedefin üstünden süzülerek gelir
+  if(!a||a.width<4||a.height<4)a={left:b.left,top:b.top-b.height*.9,width:b.width,height:b.height};const d=document.createElement('div');d.className='bfly';d.innerHTML=html;document.body.appendChild(d);
   d.style.cssText=`left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px`;
   await d.animate([{transform:'none'},{transform:`translate(${b.left+b.width/2-a.left-a.width/2}px,${b.top+b.height/2-a.top-a.height/2}px) scale(${b.width/a.width})`}],{duration:dur,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'}).finished.catch(()=>{});d.remove()}
 // (eski Seri 2 kart arkası kaldırıldı: bütün kartlar aynı arkayı kullanır)
@@ -3160,7 +3162,7 @@ document.addEventListener('pointerdown',e=>{if(e.target.closest('.btn,.tgo,nav b
 // dosyaları telefonda saklayan servis: içeriği değişen bir görsel/ses olursa ASSET_V artırılır
 // SÜRÜM KONTROLÜ: yeni sürüm yayınlanınca APP_V ve version.txt birlikte artırılır.
 // İnternet varken oyun arada bir version.txt'ye bakar; farklıysa üstte 'Yeni sürüm hazır · Yenile' çıkar (savaş sırasında beklenir).
-const APP_V='2026.11.29-3';
+const APP_V='2026.11.29-4';
 function verCheck(){if(window.claude||!navigator.onLine)return;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=(t||'').trim();if(/^[\w.-]{3,40}$/.test(t)&&t!==APP_V){window.__upd=t;updShow()}}).catch(()=>{})}
 function updShow(){if(!window.__upd||document.getElementById('updb'))return;if(B&&!B.over){window.__updLater=1;return}
