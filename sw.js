@@ -20,7 +20,7 @@ self.addEventListener('fetch', e => {
     const c = await caches.open(CACHE);
     const hit = await c.match(r, { ignoreSearch: true });
     if (hit) return hit;
-    const res = await fetch(r, { cache: 'no-cache' });   // tarayıcı önbelleği eskiyse sunucuya sorar (ETag, değişmediyse indirmez)
+    const res = await fetch(r);
     if (res.ok && res.type === 'basic') c.put(r, res.clone()).catch(() => {});
     return res;
   })());
