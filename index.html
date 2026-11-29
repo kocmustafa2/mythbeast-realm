@@ -1414,6 +1414,13 @@ body.nui .frp{animation:popin .25s ease}
 .rwi.rwsp{padding:8px}
 .rwov .btn{min-width:180px;margin-top:4px}
 @keyframes rwpop{from{transform:scale(.3);opacity:0}}
+/* destek kartı gösterimi */
+.supshow{position:fixed;inset:0;z-index:58;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;pointer-events:none;background:radial-gradient(60% 45% at 50% 50%,#000a,transparent 75%);animation:sshin .25s ease-out}
+.supshow .sshc{animation:sshpop .35s cubic-bezier(.3,1.5,.6,1)}
+.supshow .ssht{font:24px/1.1 'MRDisplay',sans-serif;color:var(--gold);text-shadow:0 2px 0 #000,0 0 12px #000}
+.supshow .sshs{font:700 14px Rubik,sans-serif;color:#fff;text-shadow:0 1px 3px #000}
+.supshow.out{opacity:0;transform:scale(.85);transition:opacity .25s,transform .25s}
+@keyframes sshin{from{opacity:0}}@keyframes sshpop{from{transform:scale(.4) rotate(-6deg);opacity:0}}
 </style>
 </head>
 <body>
@@ -2652,9 +2659,15 @@ async function placeAnim(s,j,i){const src=s==='me'?document.querySelector(`.hk[d
   const pf=placeX(B,s,j,i);if(s==='me'&&B.tut&&B.tstep===0)B.tstep=1;renderBattle();const e=elOf(s,i);if(e)e.classList.add('drawn');SFX.flip();newCardFx(s);
   if(B.coach)await coachPlace(pf);
   setTimeout(()=>{if(B)announceAuras(s,pk)},300);setTimeout(()=>{if(B)exEnter(s,i)},600)}
+// destek kartı oynanınca kart ekranın ortasında büyük gösterilir (kim, hangi kart, hangi yaratığa), sonra hedefe uçar
+function supShow(k,who,tgt){return new Promise(res=>{const d=document.createElement('div');d.className='supshow';
+  d.innerHTML=`<div class="sshc">${supCard(k,{w:'min(42vw,170px)'})}</div><b class="ssht">${who}: ${SUPN[k]||'Destek'}</b>${tgt?`<small class="sshs">→ ${escH(tgt)}</small>`:''}`;
+  document.body.appendChild(d);try{SFX.flip()}catch(e){}
+  setTimeout(()=>{d.classList.add('out');setTimeout(()=>{d.remove();res()},280)},B&&B.auto?1100:1500)})}
 async function supAnim(s,j,i,r){const src=s==='me'?document.querySelector(`.hk[data-h="${j}"]`):document.querySelector('.b2fh img'),x=B[s].hand[j],f=B[s].board[i],who=s==='me'?'Sen':'Rakip';
   B.log=x.k==='feda'?`${who}: <b>Feda</b> → ${f.c.name} kendini feda ediyor!`:x.k==='bedel'?`${who}: <b>Bedel</b> → ${f.c.name} · güç +%50, can −%50`:x.k==='will'?`${who}: <b>İrade</b> → ${s==='me'?'rakip':'sen'} bir tur oynayamayacak!`:x.k==='evo'?`${who}: <b>Evrim Taşı</b> → ${f.c.name} evrimleşiyor!`:`${who}: <b>${SUPN[x.k]}</b> → ${f.c.name} · +30 can, +10 hasar`;
   if(s==='foe'){renderBattle()}
+  {const t0=Date.now();await supShow(x.k,who,f&&f.c?f.c.name:'');if(!B||B.over)return;if(B.t0)B.t0+=Date.now()-t0}   // gösterim süresi savaş saatinden düşmez
   await flyTo(src,elOf(s,i),s==='me'?src.outerHTML.replace('class="hk','class="hk fl'):hk(x,-1).replace('class="hk','class="hk fl'),520);if(!B||B.over)return;
   if(x.k==='evo'){const e0=elOf(s,i);if(e0)await e0.animate([{filter:'none'},{filter:'brightness(4) saturate(0)'}],{duration:450,fill:'forwards'}).finished.catch(()=>{})}
   if(r==null&&x.k==='feda'){let bv=-1;B[s].board.forEach((g,k)=>{if(g&&k!==i&&power(g.c)>bv){bv=power(g.c);r=k}})}
