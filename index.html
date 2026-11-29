@@ -2626,7 +2626,7 @@ function renderBattle(){if(!B)return;document.body.dataset.fld=B.fld?B.fld.k:'';
   {const bp=$('#bpass');if(bp)bp.onclick=async()=>{if(!B||B.busy)return;B.busy=true;B.log='Pas geçtin';await foeMove()};
   const bf=$('#bfld');if(bf)bf.onclick=()=>toast(`Savaş alanı · ${B.fld.n}: ${B.fld.d}`);
   const ba=$('#bauto');if(ba)ba.onclick=()=>{if(!B)return;B.auto=!B.auto;try{localStorage.setItem('mr.auto',B.auto?'1':'')}catch(e){}B.lastAct=Date.now();renderBattle();if(B.auto&&autoDue())autoMove()}}
-  if(B.justCharged&&B.justCharged.length){const l=B.justCharged;B.justCharged=null;setTimeout(()=>l.forEach(u=>{const el=document.querySelector(`.bk[data-u="${u}"]`);if(el){bnum(el,'⚡ GÜÇLÜ','x');el.classList.add('chpop')}}),60)}
+  if(B.justCharged&&B.justCharged.length){const l=B.justCharged;B.justCharged=null;setTimeout(()=>l.forEach(u=>{const el=document.querySelector(`.bk[data-u="${u}"]`);if(el)el.classList.add('chpop')}),60)}
   const a=$('#again');if(a)a.onclick=()=>{B=null;startBattle()};
   {const fa=$('#fagain');if(fa)fa.onclick=()=>{const fr=B.fr;B=null;startBattle(undefined,fr)};
    const fl=$('#fleave');if(fl)fl.onclick=()=>{B=null;document.body.classList.remove('inb');renderArena();scrollTo(0,0);openFriends()}}
