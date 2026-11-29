@@ -573,9 +573,14 @@ body.inb main{padding:0 10px 16px}
 .grid>.card{content-visibility:auto;contain-intrinsic-size:auto 150px}
 .grid .tilt{transform:none!important;transition:none;transform-style:flat}
 .grid .cs,.grid .fbox,.grid .frame{transform-style:flat}
-/* kartlardaki sürekli dönen çerçeve ışığı ve holo parıltıları durur: çok sayıda hareketli katman bazı Android telefonlarda
-   resimlerin hiç çizilmemesine (siyah kart) yol açıyordu. */
-.scard .sbrd,.scard .holo-fx,.scard .holo-sp,.scard .sstar,.scard .shine,.bc .bsbrd{animation:none!important}   /* her yerde: kartlar holo görünür ama sürekli hareket etmez */
+/* listelerde sürekli dönen çerçeve ışığı ve holo parıltıları durur */
+.grid .scard .sbrd,.grid .scard .holo-fx,.grid .scard .holo-sp,.grid .scard .sstar,.grid .scard .shine{animation:none!important}
+/* ASIL SEBEP: holo kartların çift gölge filtresi (drop-shadow) ve cam panellerin bulanıklığı (backdrop-filter), Android Chrome'da her kartın
+   büyük çözünürlükte yazılımla çizilmesine yol açıyor; 14 Kadim kart ~10 sn'de çiziliyordu. iPhone'da bunlar zaten kapalıydı (lowfx).
+   Listelerde (koleksiyon, deste, profil) bütün cihazlarda kapalı; büyük kart görünümünde açık. */
+.grid .card.holo .cs{filter:none!important}
+.grid .card *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.grid .card.holo .sbox{box-shadow:0 0 6px #ff7ad9aa,0 0 12px #6ad8ff66}
 .grid .fbox{filter:none}.grid .frame{box-shadow:0 3px 6px #0008}
 .grid .shine,.grid .art::after,.grid .fart::after{display:none}
 .grid .art,.grid .fart,.grid .ft,.grid .fimg,.grid .hd,.grid .atks,.grid .nm,.grid .stat,.grid .elb,.grid .inf,.grid .ftr{transform:none!important}
@@ -3245,7 +3250,7 @@ document.addEventListener('pointerdown',e=>{if(e.target.closest('.btn,.tgo,nav b
 // dosyaları telefonda saklayan servis: içeriği değişen bir görsel/ses olursa ASSET_V artırılır
 // SÜRÜM KONTROLÜ: yeni sürüm yayınlanınca APP_V ve version.txt birlikte artırılır.
 // İnternet varken oyun arada bir version.txt'ye bakar; farklıysa üstte 'Yeni sürüm hazır · Yenile' çıkar (savaş sırasında beklenir).
-const APP_V='2026.11.29-17';
+const APP_V='2026.11.29-18';
 function verCheck(){if(window.claude||!navigator.onLine)return;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=(t||'').trim();if(/^[\w.-]{3,40}$/.test(t)&&t!==APP_V){window.__upd=t;updShow()}}).catch(()=>{})}
 function updShow(){if(!window.__upd||document.getElementById('updb'))return;if(B&&!B.over){window.__updLater=1;return}
