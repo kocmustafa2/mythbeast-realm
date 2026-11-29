@@ -573,9 +573,9 @@ body.inb main{padding:0 10px 16px}
 .grid>.card{content-visibility:auto;contain-intrinsic-size:auto 150px}
 .grid .tilt{transform:none!important;transition:none;transform-style:flat}
 .grid .cs,.grid .fbox,.grid .frame{transform-style:flat}
-/* koleksiyon ızgarasında sürekli dönen çerçeve ışığı ve holo parıltıları durur: çok sayıda hareketli katman bazı Android telefonlarda
-   resimlerin hiç çizilmemesine (siyah kart) yol açıyordu. Kart detayında ve paket açılışında efektler aynen devam eder. */
-.grid .scard .sbrd,.grid .scard .holo-fx,.grid .scard .holo-sp,.grid .scard .sstar,.grid .scard .shine{animation:none!important}
+/* kartlardaki sürekli dönen çerçeve ışığı ve holo parıltıları durur: çok sayıda hareketli katman bazı Android telefonlarda
+   resimlerin hiç çizilmemesine (siyah kart) yol açıyordu. */
+.scard .sbrd,.scard .holo-fx,.scard .holo-sp,.scard .sstar,.scard .shine,.bc .bsbrd{animation:none!important}   /* her yerde: kartlar holo görünür ama sürekli hareket etmez */
 .grid .fbox{filter:none}.grid .frame{box-shadow:0 3px 6px #0008}
 .grid .shine,.grid .art::after,.grid .fart::after{display:none}
 .grid .art,.grid .fart,.grid .ft,.grid .fimg,.grid .hd,.grid .atks,.grid .nm,.grid .stat,.grid .elb,.grid .inf,.grid .ftr{transform:none!important}
