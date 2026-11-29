@@ -573,8 +573,6 @@ body.inb main{padding:0 10px 16px}
 .grid>.card{content-visibility:auto;contain-intrinsic-size:auto 150px}
 .grid .tilt{transform:none!important;transition:none;transform-style:flat}
 .grid .cs,.grid .fbox,.grid .frame{transform-style:flat}
-/* listelerde sürekli dönen çerçeve ışığı ve holo parıltıları durur */
-.grid .scard .sbrd,.grid .scard .holo-fx,.grid .scard .holo-sp,.grid .scard .sstar,.grid .scard .shine{animation:none!important}
 /* ASIL SEBEP: holo kartların çift gölge filtresi (drop-shadow) ve cam panellerin bulanıklığı (backdrop-filter), Android Chrome'da her kartın
    büyük çözünürlükte yazılımla çizilmesine yol açıyor; 14 Kadim kart ~10 sn'de çiziliyordu. iPhone'da bunlar zaten kapalıydı (lowfx).
    Listelerde (koleksiyon, deste, profil) bütün cihazlarda kapalı; büyük kart görünümünde açık. */
@@ -3951,6 +3949,20 @@ async function offRun(st){if(OFF.run)return;OFF.run=1;OFF.stop=0;try{if(navigato
   upd();const work=async()=>{while(i<L.length&&!OFF.stop){const [p,z]=L[i++];try{const r=await fetch(p);if(r.ok){await st.c.put(p,r);done++;db+=z}else fail++}catch(e){fail++}upd()}};
   await Promise.all([work(),work(),work(),work()]);
   OFF.run=0;toast(OFF.stop?'İndirme durduruldu, sonra kaldığı yerden devam eder':fail?`${fail} dosya inemedi, tekrar dene`:'Bütün resimler telefonda ✓');offUI()}
+/* ---------- YÜKLEME TANILAMASI: resimlerin nereden ve kaç saniyede geldiğini gösterir (yavaşlığın sebebini bulmak için) ---------- */
+try{performance.setResourceTimingBufferSize(4000)}catch(e){}
+async function openDiag(){const ov=$('#ov');ov.className='ov on';
+  const E=performance.getEntriesByType('resource').filter(e=>/\/(img|snd)\//.test(e.name)),src=e=>e.workerStart>0?(e.transferSize>0?'SW→ağ':'SW depo'):(e.transferSize>0?'ağ':'tarayıcı'),dur=e=>Math.round(e.responseEnd-e.startTime);
+  const cnt={};E.forEach(e=>{const k=src(e);cnt[k]=(cnt[k]||0)+1});const slow=[...E].sort((a,b)=>dur(b)-dur(a)).slice(0,15);
+  let n='?';try{n=(await (await caches.open('mr-assets-'+ASSET_V)).keys()).length}catch(e){}
+  const avg=E.length?Math.round(E.reduce((a,e)=>a+dur(e),0)/E.length):0,cn=navigator.connection;
+  ov.innerHTML=`<div class="fp setp"><div class="sth"><b>🔍 Yükleme tanılaması</b><button class="stx" id="dgx" aria-label="Kapat">✕</button></div>
+    <p class="sionote">Bu ekranın görüntüsünü gönder. Sürüm ${APP_V} · ${LOWFX?'düşük efekt':'tam efekt'} · kayıt yardımcısı: ${navigator.serviceWorker&&navigator.serviceWorker.controller?'açık':'KAPALI'} · depoda ${n} dosya · bağlantı ${cn?(cn.effectiveType||'?')+(cn.saveData?' (veri tasarrufu)':''):'?'} · indirme ${OFF.run?'SÜRÜYOR':'yok'} · açık kalma ${Math.round(performance.now()/1000)} sn</p>
+    <p class="sionote">${E.length} resim isteği · ortalama ${avg} ms · ${Object.entries(cnt).map(([k,v])=>k+': '+v).join(' · ')}</p>
+    <div class="adlog">${slow.map(e=>`<div>${dur(e)} ms · ${src(e)} · ${escH(decodeURIComponent(new URL(e.name).pathname).replace('/img/',''))}</div>`).join('')||'<small class="adsm">Kayıt yok</small>'}</div>
+    <small class="adsm">${escH(navigator.userAgent).slice(0,160)}</small>
+    <button class="btn alt" id="dgok">Kapat</button></div>`;
+  const cl=()=>openSettings();$('#dgx').onclick=cl;$('#dgok').onclick=cl}
 function openSettings(){const ov=$('#ov');ov.className='ov on';
   const row=(id,lbl,ico,val)=>`<div class="strow"><div class="stl">${ico}<b>${lbl}</b><span id="${id}v">${Math.round(val*100)}</span></div><input type="range" min="0" max="100" step="5" value="${Math.round(val*100)}" id="${id}" class="rng"></div>`;
   ov.innerHTML=`<div class="fp setp"><div class="sth"><b>Ayarlar</b><button class="stx" id="stclose" aria-label="Kapat">✕</button></div>
@@ -3960,6 +3972,7 @@ function openSettings(){const ov=$('#ov');ov.className='ov on';
     ${window.claude?'':(()=>{const a=accGet();return `<div class="stsv"><b>Hesap</b>${a.user?`<p class="sionote">Giriş yapıldı: <b>${escH(a.user)}</b>. İlerlemen buluta kaydediliyor, başka cihazdan da devam edebilirsin.</p><button class="btn alt" id="strec">🔑 ${window.__hasRec===false?'Kurtarma kodu oluştur':'Yeni kurtarma kodu'}</button><button class="btn alt" id="stpw">Şifre değiştir</button><button class="btn alt" id="stout">Çıkış yap</button>`:`<p class="sionote">Giriş yaparsan ilerlemen buluta kaydedilir; telefon değişse bile kaybolmaz.</p><button class="btn" id="stacc">Giriş yap / Kayıt ol</button>`}</div>`})()}
     ${!window.claude&&accGet().owner?'<button class="btn alt" id="stadm">🛠️ Yönetici paneli</button>':''}
 
+    <button class="btn alt" id="stdiag">🔍 Yükleme tanılaması</button>
     <div class="stsv" id="stoff"><b>Resimleri telefona indir</b><p class="sionote">Hesaplanıyor…</p></div>
     <div class="stsv"><b>Kayıt</b><div class="stsv2"><button class="btn alt" id="stexp">Dışa aktar</button></div></div>
     <button class="btn alt" id="strules">📖 Kurallar ve oran tablosu</button>
@@ -3970,7 +3983,7 @@ function openSettings(){const ov=$('#ov');ov.className='ov on';
   $('#stsv').oninput=e=>{S.sv=e.target.value/100;upd();SFX.setVol()};$('#stsv').onchange=()=>{save();SFX.hit('fire','')};
   {const nb=$('#stnui');if(nb)nb.onclick=()=>{try{localStorage.setItem('mr.nui',NUI()?'0':'1')}catch(e){}nb.classList.toggle('on',NUI());render()}}
   $('#stsnd').onclick=e=>{SFX.toggle();e.currentTarget.classList.toggle('on',SFX.on());e.currentTarget.parentNode.querySelector('.sic').innerHTML=sndIco();upd();const ts=$('#tsnd');if(ts)ts.innerHTML=sndIco()};
-  const cl=()=>{ov.className='ov';ov.innerHTML='';if(tab==='rules')openRules()};$('#stclose').onclick=cl;$('#stok').onclick=cl;offUI();
+  const cl=()=>{ov.className='ov';ov.innerHTML='';if(tab==='rules')openRules()};$('#stclose').onclick=cl;$('#stok').onclick=cl;offUI();$('#stdiag').onclick=openDiag;
   $('#stexp').onclick=()=>openSaveIO('exp');if($('#stadm'))$('#stadm').onclick=()=>openAdmin();
   if($('#stacc'))$('#stacc').onclick=openAccount;
   {const sr=$('#strec');if(sr)sr.onclick=()=>newRecCode(window.__hasRec===false?null:sr);const sp=$('#stpw');if(sp)sp.onclick=openPwChange}
