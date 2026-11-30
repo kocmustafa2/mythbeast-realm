@@ -1454,8 +1454,13 @@ body.nui .frp{animation:popin .25s ease}
 .nmms{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 8px}.nmms span{font:600 11px Rubik,sans-serif;padding:3px 8px;border-radius:99px;background:#ffffff12;color:#bfa9ac}
 .nmms span.ok{background:#ffd76a33;color:#ffd76a}.nmms span.got{background:#3fbf6f33;color:#8ff0b0}.nmms span.got::before{content:'✓ '}
 .nmrow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-.nmn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:10px;border:1px solid #ff4a5a66;background:#3a0a14;color:#fff;font:700 15px Rubik,sans-serif}
-.nmn.boss{background:#5a0e1c;border-color:#ff6b78}.nmn.lock{opacity:.4;filter:grayscale(.6)}
+.nmn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:2px 0;border:0;background:none;color:#fff}
+/* diyarın kendi bölüm çerçevesi (Macera haritasındakiyle aynı), Kâbus için kırmızı parıltı */
+.nmn .nmf{display:grid;place-items:center;width:54px;height:54px;background:var(--nb) center/contain no-repeat;filter:drop-shadow(0 0 6px #ff2a40aa) drop-shadow(0 3px 4px #000a)}
+.nmn .nmf b{font:24px 'MRDisplay',sans-serif;color:#fff;text-shadow:0 2px 0 #000,0 0 6px #000;margin-top:2px}
+.nmn.boss .nmf{width:54px;height:54px;border-radius:50%;overflow:hidden;border:3px solid #ff6b78;background:#2a0610;box-shadow:0 0 12px #ff2a40}
+.nmn.boss .nmf img{width:100%;height:100%;object-fit:cover}
+.nmn.lock .nmf{filter:grayscale(1) brightness(.5)}.nmn.lock .nmst{opacity:.5}
 .nmst{display:inline-flex;gap:1px;font-size:11px;line-height:1}.nmst i{font-style:normal;color:#ffffff30}.nmst i.on{color:#ffd76a;text-shadow:0 0 6px #ffb300}
 .nmst.big{font-size:34px;gap:6px}.nmend{display:flex;flex-direction:column;align-items:center;gap:4px;margin:4px 0 8px}.nmend small{color:#d8dee4;font-size:12px}
 </style>
@@ -3267,7 +3272,7 @@ document.addEventListener('pointerdown',e=>{if(e.target.closest('.btn,.tgo,nav b
 // dosyaları telefonda saklayan servis: içeriği değişen bir görsel/ses olursa ASSET_V artırılır
 // SÜRÜM KONTROLÜ: yeni sürüm yayınlanınca APP_V ve version.txt birlikte artırılır.
 // İnternet varken oyun arada bir version.txt'ye bakar; farklıysa üstte 'Yeni sürüm hazır · Yenile' çıkar (savaş sırasında beklenir).
-const APP_V='2026.11.30-1';
+const APP_V='2026.11.30-2';
 function verCheck(){if(window.claude||!navigator.onLine)return;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=(t||'').trim();if(/^[\w.-]{3,40}$/.test(t)&&t!==APP_V){window.__upd=t;updShow()}}).catch(()=>{})}
 function updShow(){if(!window.__upd||document.getElementById('updb'))return;if(B&&!B.over){window.__updLater=1;return}
@@ -4145,7 +4150,7 @@ function nmEnd(){const j=B.adv-NM0,p=j%ADV_P,v=B.stars||0;
 function nmBox(ch){const c=advDone();if(c<(ch+1)*ADV_P)return '';const tot=nmStars(S,ch),cl=(S.nmc||{})[ch]||0;
   return `<div class="nmbox"><div class="nmh"><b>☠ Kâbus</b><small>${NM_RULE[ADV_CH[ch][0]][1]} · ${tot} / 30 ★</small></div>
    <div class="nmms">${NM_MS.map((m,k)=>`<span class="${cl&(1<<k)?'got':tot>=m.s?'ok':''}">${m.s}★ ${m.pk?m.pk+' paket':m.ks?m.ks+' kadim taş':'Parlak kart'}</span>`).join('')}</div>
-   <div class="nmrow">${Array.from({length:ADV_P},(_,p)=>{const j=ch*ADV_P+p,v=nmV(j),op=nmOpen(S,j);return `<button class="nmn${op?'':' lock'}${p===ADV_P-1?' boss':''}" data-nm="${j}"><b>${p===ADV_P-1?'☠':p+1}</b>${starH(v)}</button>`}).join('')}</div></div>`}
+   <div class="nmrow">${Array.from({length:ADV_P},(_,p)=>{const j=ch*ADV_P+p,v=nmV(j),op=nmOpen(S,j);return `<button class="nmn${op?'':' lock'}${p===ADV_P-1?' boss':''}" data-nm="${j}" style="--nb:url(img/advn/${ch}.webp)">${p===ADV_P-1?`<span class="nmf"><img src="img/t/${MR.advEX(ch).id}.webp" alt=""></span>`:`<span class="nmf"><b>${p+1}</b></span>`}${starH(v)}</button>`}).join('')}</div></div>`}
 /* ---------- MACERA MODU ---------- */
 const advDone=()=>S.advC||0;
 // harita: 10 bölüm iki sıra halinde yılan gibi ilerler, boss sonda
