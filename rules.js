@@ -367,7 +367,24 @@ const advEX=ch=>ch<6?EXC[ch]:BY[[220,221][ch-6]];   // diyarın boss'u, o diyar�
 function advStageX(i){const ch=i-100,[el,cn]=ADV_CH[ch],X=advEX(ch),r=srnd(5000+ch*31);
   const pool=CARDS.filter(c=>c.el===el&&c.r>=1&&c.r<3&&setOf(c)===1);const deck=[];for(let k=0;k<7;k++)deck.push(pool[Math.floor(r()*pool.length)]);deck[1]=X;deck[4]=BY[X.base];
   return{i,ch,p:ADV_P,el,cn,name:`Kadim ${X.name}`,rule:'boss',deck,boss:X,mis:.04,gold:1200,dust:120,pack:2,x:1}}
-function advStage(i){if(i>=100)return advStageX(i);const ch=Math.floor(i/ADV_P),p=i%ADV_P,[el,cn]=ADV_CH[ch],d=Math.min(1,i/ADV_D),r=srnd(1000+i*97),last=p===ADV_P-1;
+/* ---------- KÂBUS MODU ----------
+   Bitirilen her diyarın 10 bölümünün zor hali (bölüm no 200+). Rakip kartları bir üst evrimde ve daha canlı, son bölümde diyarın Kadim boss'u,
+   her diyarda kendine özgü bir kural. Her bölümde 3 yıldız: kazan · hiç kalp kaybetmeden kazan · 90 sn içinde kazan.
+   Diyar başına yıldız ödülleri: 10★ 3 paket, 20★ 3 kadim taş, 30★ o türden bir Parlak kart. */
+const NM0=200,NM_FAST=90e3;
+const NM_RULE={fire:['burn','Kor Yağmuru','Kartların savaşa yanık başlar, rakip %50 fazla canlı'],water:['regen','Gelgit','Rakip kartları her tur başında 15 can yeniler'],
+  earth:['hp','Taş Deri','Rakip kartları %60 fazla canla başlar'],air:['storm','Fırtına','Rakip ilk saldırır ve kartları dolu başlar'],
+  light:['pure','Kutsal Kalkan','Rakip kartları kötü etki almaz (yanık, zehir, kanama, savunmasız)'],shadow:['nosup','Karanlık','Bu bölümde destek kartı oynayamazsın'],
+  metal:['armor','Çelik Zırh','Rakip kartlarına gelen her darbe 15 azalır'],poison:['poison','Zehirli Hava','Kartların savaşa 3 tur zehirli başlar (her tur 10)']};
+const NM_MS=[{s:10,pk:3},{s:20,ks:3},{s:30,prl:1}];
+const nmUp=c=>{if(!c||c.r>=3)return c;const e=CARDS.find(x=>x.from===c.id);return e||c};
+function nmStage(i){const j=i-NM0,b=advStage(j),ch=b.ch,p=b.p,el=b.el,last=p===ADV_P-1,R=NM_RULE[el],X=advEX(ch);
+  const deck=b.deck.map(nmUp);let boss=null;if(last){boss=X;deck[1]=X;deck[4]=BY[X.base]}
+  return{i,ch,p,el,cn:b.cn,name:last?`Kâbus · Kadim ${X.name}`:`Kâbus · ${b.cn} ${p+1}`,rule:last?'boss':'none',nm:1,nmk:R[0],nmn:R[1],nmd:R[2],
+    hpk:R[0]==='hp'?1.6:R[0]==='burn'?1.5:1.25,deck,boss,fld:b.fld,mis:Math.max(.02,b.mis*.4),gold:Math.round((600+90*p)/10)*10,dust:40+6*p,pack:last?2:0,ks:last||p===4?1:0}}
+const nmStars=(st,ch)=>{let n=0;for(let p=0;p<ADV_P;p++){const v=(st.nm||{})[ch*ADV_P+p]||0;n+=(v&1)+(v>>1&1)+(v>>2&1)}return n};
+const nmOpen=(st,j)=>{const ch=Math.floor(j/ADV_P),p=j%ADV_P;return j>=0&&j<ADV_N&&(st.advC||0)>=(ch+1)*ADV_P&&(p===0||((st.nm||{})[j-1]&1))};
+function advStage(i){if(i>=NM0)return nmStage(i);if(i>=100)return advStageX(i);const ch=Math.floor(i/ADV_P),p=i%ADV_P,[el,cn]=ADV_CH[ch],d=Math.min(1,i/ADV_D),r=srnd(1000+i*97),last=p===ADV_P-1;
   const rule=last?'boss':['none','hp','first',ch%2?'burn':'charged','none','charged','hp','first',ch%2?'charged':'burn'][p];
   const pool=CARDS.filter(c=>c.el===el&&c.r<3&&setOf(c)===1),pk=rr=>{const L=pool.filter(c=>c.r===rr);return (L.length?L:pool)[Math.floor(r()*(L.length||pool.length))]};
   const w=[Math.max(.1,.85-1.1*d),.15+.45*d,Math.max(0,.6*d-.05)];
@@ -385,7 +402,7 @@ const fresh=()=>({gold:ECON.startGold,dust:0,free:ECON.freePacks,owned:{},pity:0
    EKONOMİ — sadece bu fonksiyonlar altın, kart, toz, paket vb. değiştirir.
    ===================================================================== */
 // Sunucunun sahip olduğu alanlar: istemcinin kaydetme isteği bunları DEĞİŞTİREMEZ.
-const ECON_KEYS=['gold','dust','free','owned','shiny','sup','supV','supV2','pity','xp','lvl','opened','trophy','bestLg','topLg','ls','lsPk','lsR','wins','losses',
+const ECON_KEYS=['gold','dust','free','owned','shiny','sup','supV','supV2','pity','xp','lvl','opened','trophy','bestLg','topLg','ls','lsPk','lsR','nm','nmc','wins','losses',
   'streak','lstreak','chest','chests','hist','gift','gt','advC','advV','exB','rqT','dn','dq','rare','tp','uidN','tut','bt','bl',
   'av','bestStk','dnTot','evoN','awkN','ssBest','ach','achC','rq','lgn','lv','ss','ks','tw','twd','dr','drN','drBest','ev','pz','pzN','cbd','mer'];
 // İstemcinin değiştirebildiği zararsız alanlar (ayarlar, deste seçimi, ipuçları).
@@ -478,6 +495,13 @@ function battleEnd(st,p,ctx){const bt=st.bt,now=ctx.now;
     else{const d=dayKey(now),left=twLeft(st,now);R.left=left;if(left>0){st.twd={day:d,n:(st.twd&&st.twd.day===d?st.twd.n:0)+1};R.rep=1;R.left=left-1;
       R.ss=sc(Math.ceil(T0.ss/3));R.g=sc(Math.round(T0.gold/4));if(T0.boss&&rng()<TOWER.ksRep*rf)R.ks=1;if(T0.boss&&rng()<TOWER.prlRep*rf)R.prl=givePrlEl(st,rng,el)}}
     if(R.ss)giveSS(st,el,R.ss);if(R.ks)giveKS(st,el,R.ks);st.gold+=R.g;return R}
+  if(bt.mode==='adv'&&bt.adv>=NM0){const s0=nmStage(bt.adv),j=bt.adv-NM0,nm=st.nm=st.nm||{},had=nm[j]||0,first=win&&!(had&1);
+    const stars=win?1|(p.nh?2:0)|(p.fast&&now-bt.t0<=NM_FAST+30e3?4:0):0,R={mode:'adv',nm:1,win,adv:bt.adv,first,stars,had,pk:0,du:0,ks:0,el:s0.el,rf,ms:[]};
+    R.g=sc(win?(first?s0.gold:Math.round(s0.gold/4)):10);st.gold+=R.g;if(win)nm[j]=had|stars;
+    if(first){R.du=sc(s0.dust);st.dust+=R.du;if(s0.pack){R.pk=Math.floor(s0.pack*rf+.5);st.free+=R.pk}if(s0.ks&&rf>=.5){R.ks=s0.ks;giveKS(st,s0.el,R.ks)}}
+    const ch=s0.ch,tot=nmStars(st,ch);st.nmc=st.nmc||{};NM_MS.forEach((m,k)=>{if(tot>=m.s&&!((st.nmc[ch]||0)&(1<<k))){st.nmc[ch]=(st.nmc[ch]||0)|(1<<k);
+      if(m.pk)st.free+=m.pk;if(m.ks)giveKS(st,s0.el,m.ks);const prl=m.prl?givePrlEl(st,ctx.rng||Math.random,s0.el):0;R.ms.push({s:m.s,pk:m.pk||0,ks:m.ks||0,prl})}});
+    R.tot=tot;if(win)dqInc(st,'adv',null,1,now);return R}
   if(bt.mode==='adv'){const st0=advStage(bt.adv),first=st0.x?!(st.exB||{})[st0.ch]:bt.adv>=(st.advC||0),R={mode:'adv',win,adv:bt.adv,first:win&&first,pk:0,du:0,sup:null,rf};
     R.g=sc(win?(first?st0.gold:Math.round(st0.gold/4)):10);st.gold+=R.g;
     if(R.first){R.du=sc(st0.dust);st.dust+=R.du;if(st0.x){st.exB=st.exB||{};st.exB[st0.ch]=1}else st.advC=bt.adv+1;if(st0.pack){R.pk=Math.floor(st0.pack*rf+.5);st.free+=R.pk}if(rf>=.5){R.sup=st0.x||st0.p===ADV_P-1?'evo':st0.el;giveSup(st,R.sup)}}
@@ -692,7 +716,7 @@ function act(st,a,p,ctx){p=p||{};const rng=ctx.rng,now=ctx.now;normalize(st,ctx)
     if(mode==='tower'){const el=String(p.el||''),f=Math.floor(+p.f);if(!ELS.includes(el)||!(f>=0&&f<TOWER.floors))throw uerr('Kule katı bulunamadı.');
       if(f>twDone(st,el))throw uerr('Bu kat henüz açılmadı.');if(tutOn(st))throw uerr('Önce öğreticiyi bitir.');tw={el,f}}
     if(mode==='adv'){adv=Math.floor(+p.adv);const c=st.advC||0;
-      const ok=adv>=0&&(adv<ADV_N?adv<=c:(adv>=100&&adv<100+ADV_CH.length&&c>=(adv-99)*ADV_P));if(!ok)throw uerr('Bu bölüm henüz açılmadı.')}
+      const ok=adv>=NM0?nmOpen(st,adv-NM0):adv>=0&&(adv<ADV_N?adv<=c:(adv>=100&&adv<100+ADV_CH.length&&c>=(adv-99)*ADV_P));if(!ok)throw uerr('Bu bölüm henüz açılmadı.')}
     if(mode==='friend'&&!ctx.friendOk)throw uerr('Sadece arkadaşlarının ya da klan üyelerinin destesiyle savaşabilirsin.');
     const fo=forfeit(st,now);
     const id=Math.floor(rng()*2**52).toString(36);st.bt={id,mode,adv,t0:now,tut:mode==='arena'&&st.tut===6?1:0};if(mode==='cboss'){const d=dayKey(now);st.cbd={day:d,n:(st.cbd&&st.cbd.day===d?st.cbd.n:0)+1};st.bt.cw=cbWeek(now)}if(tw)st.bt.tw=tw;if(mode==='arena'&&(p.sp==='aw'||p.sp==='kw')&&!st.bt.tut)st.bt.sp=p.sp;if(mode==='friend'&&typeof p.fr==='string')st.bt.fr=p.fr.slice(0,16);
@@ -824,7 +848,7 @@ function achSync(st,x){const have=new Set(st.ach||[]),nw=[];
 
 const MR={ELS,round5,round10,RAR,TYPE_HP,TYPE_RET,DMG,ATK,FXV,FX,atkDmg,PACK,packCost,XP,ECON,RAW,E1,E2,CARDS,BY,rootOf,N,pad,setOf,setCards,cno,setN,
   EXA,EXCOST,EXD,EXC,exOf,FLD,fldOf,MER,merPrice,MULTI_LVL,DRAFT,drSup,EV,evOf,evState,PZ,dayKey,AWR,arenaRule,awOk,KW,KWL,kwOf,kwRoot,CB,cbWeek,cbEnds,cbBoss,cbHp,cbLeft,cbStage,EZA,EZDR,EZC,POOL,POOLS,EVO_NEED,STAGE_W,cw,SHINY,LEAGUES,lgOf,TROPHY,STREAK,strkB,CHEST,GIFT,DQP,DQB,srnd,SUPK,
-  ADV_CH,ADV_RULE,ADV_N,ADV_P,advStage,advStageX,advEX,TUT,fresh,
+  ADV_CH,ADV_RULE,ADV_N,ADV_P,advStage,advStageX,advEX,NM0,NM_FAST,NM_RULE,NM_MS,nmStage,nmStars,nmOpen,TUT,fresh,
   PRL,PRL_OFF,PRL_MUL,PRL_PACK,SETS,prlOf,givePrl,ECON_KEYS,CLIENT_KEYS,BATTLE_MIN_MS,BATTLE_PER_HOUR,own,tutOn,roll,drawCard,rollPack,copies,canEvo,canAwaken,giveSup,rndSup,addXp,
   giftTick,dayKey,dqList,dqInc,normalize,mergeClient,act,pubStats,avatarOf,ACH,ACH_RW,achList,achSync,achUnclaimed,
   SEASON,seasonOf,seasonEnd,seasonRewardFor,seasonGive,LSN,lsOf,lsEnd,lsSoft,lsTick,

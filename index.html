@@ -1448,7 +1448,18 @@ body.nui .frp{animation:popin .25s ease}
 /* zafer ekranı: uçan altınlar */
 .cfly{position:fixed;z-index:62;width:22px;height:22px;pointer-events:none}
 .offbar{height:8px;border-radius:6px;background:#ffffff1a;overflow:hidden;margin:8px 0}.offbar i{display:block;height:100%;background:linear-gradient(90deg,#ffb347,#ffd76a);transition:width .3s}
+/* Kâbus modu */
+.nmbox{margin:10px 8px 6px;padding:10px;border-radius:14px;background:linear-gradient(160deg,#2a0610ee,#120208ee);border:1px solid #ff4a5a55;box-shadow:inset 0 0 18px #ff1a3a22}
+.nmh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.nmh b{font:20px 'MRDisplay',sans-serif;color:#ff6b78}.nmh small{color:#e7c7cb;font-size:12px}
+.nmms{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 8px}.nmms span{font:600 11px Rubik,sans-serif;padding:3px 8px;border-radius:99px;background:#ffffff12;color:#bfa9ac}
+.nmms span.ok{background:#ffd76a33;color:#ffd76a}.nmms span.got{background:#3fbf6f33;color:#8ff0b0}.nmms span.got::before{content:'✓ '}
+.nmrow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.nmn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:10px;border:1px solid #ff4a5a66;background:#3a0a14;color:#fff;font:700 15px Rubik,sans-serif}
+.nmn.boss{background:#5a0e1c;border-color:#ff6b78}.nmn.lock{opacity:.4;filter:grayscale(.6)}
+.nmst{display:inline-flex;gap:1px;font-size:11px;line-height:1}.nmst i{font-style:normal;color:#ffffff30}.nmst i.on{color:#ffd76a;text-shadow:0 0 6px #ffb300}
+.nmst.big{font-size:34px;gap:6px}.nmend{display:flex;flex-direction:column;align-items:center;gap:4px;margin:4px 0 8px}.nmend small{color:#d8dee4;font-size:12px}
 </style>
+
 </head>
 <body>
 <div id="app">
@@ -1476,13 +1487,13 @@ body.nui .frp{animation:popin .25s ease}
 <div id="title"><div class="tbg"></div><div class="tlogo"><img class="tlimg" src="img/logo.webp" alt="Mythbeast Realm"><span class="t3">Seri 1 · Elementler</span></div>
 <button class="sndb tsnd" id="tsnd" aria-label="Ses"></button><div class="tbtm"><button class="tgo" id="tgo" aria-label="Oyna"><img src="img/btn_play.webp" alt="Oyna"></button><p class="tinfo" id="tinfo"></p></div></div>
 
-<script src="rules.js?v=38"></script>
+<script src="rules.js?v=39"></script>
 <script>
 {
 // Ortak kurallar (rules.js): kart verisi ve ekonomi. Oyun ve sunucu aynı dosyayı kullanır.
 const {ELS,round5,round10,RAR,TYPE_HP,TYPE_RET,DMG,ATK,FXV,FX,atkDmg,PACK,XP,ECON,RAW,E1,E2,CARDS,BY,rootOf,N,pad,setOf,setCards,cno,setN,
   EXA,EXCOST,EXD,EXC,exOf,EZA,EZDR,EZC,POOL,POOLS,EVO_NEED,STAGE_W,cw,SHINY,LEAGUES,lgOf,TROPHY,STREAK,strkB,CHEST,GIFT,DQP,DQB,srnd,SUPK,
-  ADV_CH,ADV_RULE,ADV_N,ADV_P,advStage,advStageX,TUT,fresh,PRL,PRL_OFF,prlOf}=MR;
+  ADV_CH,ADV_RULE,ADV_N,ADV_P,advStage,advStageX,TUT,fresh,PRL,PRL_OFF,prlOf,NM0,NM_FAST,NM_RULE,NM_MS,nmStars,nmOpen}=MR;
 // paket simülasyonu ve görünüm için yardımcılar (asıl paket açma sunucuda)
 let packSet=1;
 const roll=o=>MR.roll(o,Math.random),drawCard=r=>MR.drawCard(r,packSet,Math.random),rollPack=pity=>MR.rollPack(pity,packSet,Math.random);
@@ -2096,7 +2107,7 @@ function giveSup(k,n=1){MR.giveSup(S,k,n)}
 if(S.supV===1&&!S.supV2){giveSup('metal',1);giveSup('poison',1);S.supV2=1}
 if(S.supV!==1){S.sup=S.sup||{};giveSup('evo',2);ELS.forEach(e=>giveSup(e,1));S.supV=1;save()}
 const evoNext=c=>CARDS.find(x=>x.from===c.id);
-function canSup(k,f,needOwn){if(!f)return 'Önce bir yaratık seç';
+function canSup(k,f,needOwn){if(!f)return 'Önce bir yaratık seç';if(B&&B.st&&B.st.nmk==='nosup'&&B.me.board.includes(f))return 'Karanlık: bu bölümde destek kartı oynayamazsın';
   if(k==='will')return B&&B.skipX?'İrade art arda oynanamaz':true;
   if(k==='bedel'){if(f.bdl)return 'Bu yaratığa zaten Bedel ödendi';if(f.hp<=10)return 'Canı çok düşük';return true}
   if(k==='feda'){const P=B&&(B.me.board.includes(f)?B.me:B.foe);if(!P)return true;if(P.lives<=1)return 'Son kalbinle Feda oynayamazsın';if(P.board.filter(Boolean).length<2)return 'Gücü aktaracak ikinci bir yaratığın olmalı';return true}
@@ -2417,7 +2428,8 @@ function coreTurn(X,s){
   const lp=Math.max(0,...bd.filter(f=>f&&f.hp>0&&f.c.el==='light'&&!(f.mute>0)).map(f=>tv(f.c,LIP)));
   if(lp)bd.forEach((f,i)=>{if(!f||f.hp<=0)return;let n=0;const r=()=>Math.random()*100<lp;
     if(f.burn&&r()){f.burn=0;n++}if(f.poiT>0&&r()){f.poi=0;f.poiT=0;n++}if(f.bldT>0&&r()){f.bld=0;f.bldT=0;n++}if(f.ampT>0&&r()){f.amp=1;f.ampT=0;n++}if(n)ev.cleanse.push(i)});
-  bd.forEach((f,i)=>{if(f&&f.hp>0&&f.st==='light'&&lightClean(f))ev.cleanse.push(i)});
+  bd.forEach((f,i)=>{if(f&&f.hp>0&&(f.st==='light'||(s==='foe'&&X.st&&X.st.nmk==='pure'))&&lightClean(f))ev.cleanse.push(i)});   // Kâbus · Kutsal Kalkan
+  if(s==='foe'&&X.st&&X.st.nmk==='regen')bd.forEach((f,i)=>{if(f&&f.hp>0&&f.hp<mx(f)){const g=Math.min(15,mx(f)-f.hp);f.hp+=g;ev.heal.push([i,g])}});   // Kâbus · Gelgit
   bd.forEach((f,i)=>{if(!f||f.hp<=0)return;let d=0;
     if(f.burn>0){d+=FXV.burn;f.burn--}if(f.poiT>0){d+=f.poi;if(--f.poiT<=0&&f.hp>d)f.poi=0}if(f.bldT>0){d+=f.bld;if(--f.bldT<=0)f.bld=0}
     if(!d)return;d=Math.round(d*(f.ampT>0?f.amp:1));if(fk(X)==='sanct')d=Math.round(d/2/5)*5;f.hp=Math.max(0,f.hp-d);ev.dot.push([i,d])});
@@ -2446,7 +2458,7 @@ function coreHit(X,s,ai,ti){
   base=fldAtk(X,A,base);
   if(kwX(X,A)==='bag'){const n=X[s].board.filter(f=>f&&f!==A&&f.hp>0).length;if(n){base=Math.round(base*(1+.12*n));ev.bag=1}}
   if(A.c.exa==='devour'){const nt=new Set(X[o].board.filter(f=>f&&f.hp>0).map(f=>f.c.el)).size;if(nt){base=Math.round(base*(1+.1*nt));ev.dev=nt}}   // Ezelhan: Tür Yutucu
-  const r=calc(A,D,X[s].board,X[o].board,base);r.d=fldDef(X,r.d);if(D.st==='metal'&&r.d>0){r.d=Math.max(5,r.d-15);ev.mtl=1}ev.k=r.k;ev.d=r.d;ev.sh=r.sh;   // Metal Taşı: darbe −15
+  const r=calc(A,D,X[s].board,X[o].board,base);r.d=fldDef(X,r.d);if((D.st==='metal'||(o==='foe'&&X.st&&X.st.nmk==='armor'))&&r.d>0){r.d=Math.max(5,r.d-15);ev.mtl=1}ev.k=r.k;ev.d=r.d;ev.sh=r.sh;   // Metal Taşı: darbe −15
   if(D.shield>0&&r.d>0){D.shield=0;r.d=Math.round(r.d/2/5)*5;ev.d=r.d;ev.shield=1}   // Kalkan
   const full=D.hp>=mx(D);D.hp=Math.max(0,D.hp-r.d);
   if(kwX(X,A)==='sessiz'&&D.hp>0&&!D.c.ez&&r.d>0){D.mute=Math.max(D.mute||0,2);if(D.ch&&D.c.atks[1]){D.ch=false;ev.unch=1}ev.mute=1}
@@ -2472,7 +2484,7 @@ function coreHit(X,s,ai,ti){
   if(el==='air'&&A.hp>0&&Math.random()*100<tv(A.c,AIRP)+(A.st==='air'?20:0)){let t=D.hp>0?ti:X[o].board.findIndex(f=>f&&f.hp>0);
     if(t>=0){const T=X[o].board[t],r2=calc(A,T,X[s].board,X[o].board,atkOf(A));T.hp=Math.max(0,T.hp-r2.d);ev.dbl={ti:t,d:r2.d}}}
   ev.spread=spreadPoi(X,o);ev.fsd=ev.fs.reduce((a,x)=>a+x[1],0);
-  [...X.me.board,...X.foe.board].forEach(f=>{if(f&&f.st==='light')lightClean(f)});   // Işık Kristali: kötü etki tutmaz
+  [...X.me.board,...X.foe.board].forEach(f=>{if(f&&f.st==='light')lightClean(f)});if(X.st&&X.st.nmk==='pure')X.foe.board.forEach(f=>{if(f)lightClean(f)});   // Işık Kristali: kötü etki tutmaz
   return ev;
 }
 function trophyIcon(){return `<svg class="tri" viewBox="0 0 24 24"><path d="M6 3h12v3h3v3a4 4 0 01-4 4h-.5A6 6 0 0113 16.9V19h3v2H8v-2h3v-2.1A6 6 0 017.5 13H7a4 4 0 01-4-4V6h3zm-1 5v1a2 2 0 002 2V8zm14 0h-2v3a2 2 0 002-2z" fill="#ffc94a" stroke="#7a4a00" stroke-width=".8"/></svg>`}
@@ -2494,7 +2506,7 @@ function renderArena(){
 function side(entries){return{deck:entries.slice(),hand:[],board:[null,null,null],lives:BAT.lives}}
 function drawStart(P){const tot=P.deck.filter(x=>x.t==='c').length,need=Math.min(3,tot);for(let t=0;t<30;t++){P.hand=P.deck.splice(0,BAT.hand);if(P.hand.filter(x=>x.t==='c').length>=need)return;P.deck.push(...P.hand);shuffle(P.deck)}}
 const mkF=c=>mk(c);
-function foeMod(f){if(!B||!B.st)return f;const st=B.st;if(st.rule==='charged'||(st.rule==='boss'&&st.boss&&f.c.id===st.boss.id))f.ch=!!f.c.atks[1];return f}
+function foeMod(f){if(!B||!B.st)return f;const st=B.st;if(st.rule==='charged'||st.nmk==='storm'||(st.rule==='boss'&&st.boss&&f.c.id===st.boss.id))f.ch=!!f.c.atks[1];return f}
 // elden sahaya: en güçlü yaratık boş yere
 function bestFill(X,s){const i=X[s].board.findIndex(f=>!f);if(i<0)return null;let j=-1,bv=-1;X[s].hand.forEach((x,k)=>{if(x.t==='c'&&power(x.c)>bv){bv=power(x.c);j=k}});return j<0?null:{j,i}}
 function placeX(X,s,j,i){const f=mk(X[s].hand[j].c);if(X.awr==='charge')f.ch=true;X[s].hand.splice(j,1);X[s].board[i]=s==='foe'?foeMod(f):f;
@@ -2526,7 +2538,7 @@ async function startBattle(adv,fr,tw,aw){if(window.__btStart)return;
   if(fo)setTimeout(()=>toast(fo.dr?'Yarım kalan draft savaşı yenilgi sayıldı':`Yarım kalan arena savaşı yenilgi sayıldı (${fo.dt} kupa)`),400);
   fx2Load();musBt=Date.now();if(B&&B.iv)clearInterval(B.iv);
   deckMode=tw?'t':adv!=null?'m':'a';const st=aw==='cb'?MR.cbStage(MR.cbWeek(Date.now())):adv!=null?advStage(adv):tw?MR.towerStage(tw.el,tw.f):null;let md=aw==='dr'?shuffle([...S.dr.deck.map(i=>({t:'c',c:BY[i]})),...S.dr.sup.map(k=>({t:'s',k}))]):myDeck(),fd;
-  if(st){const hm=st.rule==='hp'&&!st.tw?1.2:1,cr=[...st.deck,...st.deck.filter(c=>c!==st.boss).slice(0,4)].map(c=>{let k=hm;if(st.boss&&c===st.boss&&st.rule==='boss'&&!st.tw)k=1.5;return k===1?c:{...c,hp:Math.round(c.hp*k/5)*5}});
+  if(st){const hm=st.hpk||(st.rule==='hp'&&!st.tw?1.2:1),cr=[...st.deck,...st.deck.filter(c=>c!==st.boss).slice(0,4)].map(c=>{let k=hm;if(st.boss&&c===st.boss&&st.rule==='boss'&&!st.tw)k=1.5;return k===1?c:{...c,hp:Math.round(c.hp*k/5)*5}});
     const sp=st.el?[st.el,st.el,st.el,'evo']:['evo'];fd=shuffle([...cr.map(c=>({t:'c',c})),...sp.map(k=>({t:'s',k}))])}else fd=aw==='dr'?drFoe():fr?frDeck(fr.deck,fr.lv):foeDeck(md);
   const AR=aw===1&&!st&&!fr&&S.tut!==6?MR.arenaRule():null,KWM=aw==='kw'&&!st&&!fr&&S.tut!==6;   // haftalık arena kuralı
   if(AR){const tf=L=>{L=L.filter(x=>x.t!=='c'||MR.awOk(AR.k,x.c));if(AR.k==='hp')L=L.map(x=>x.t==='c'?{...x,c:{...x.c,hp:Math.round(x.c.hp*1.3/5)*5}}:x);return L};
@@ -2548,14 +2560,15 @@ async function startBattle(adv,fr,tw,aw){if(window.__btStart)return;
   drawStart(B.me);drawStart(B.foe);
   for(const sd of['me','foe'])for(let m;(m=bestFill(B,sd));)placeX(B,sd,m.j,m.i);}
   if(st&&st.cb){const bf=mk({...st.boss,hp:cbHpNow||MR.CB.hpFix});bf.max=MR.CB.hpFix;bf.hp=cbHpNow||MR.CB.hpFix;bf.justIn=false;bf.ch=!!bf.c.atks[1];B.foe={deck:[],hand:[],board:[null,bf,null],lives:99};B.cbBoss=bf;B.cbHp0=bf.hp;B.log=`<b>${st.boss.name}</b> · klanın ortak canı ${bf.hp.toLocaleString('tr')}`}
-  if(st){tab=st.cb?'clan':'adv';if(st.rule==='burn')B.me.board.forEach(f=>{if(f)f.burn=2})}
+  if(st){tab=st.cb?'clan':'adv';if(st.rule==='burn'||st.nmk==='burn')B.me.board.forEach(f=>{if(f)f.burn=2});if(st.nmk==='poison')B.me.board.forEach(f=>{if(f){f.poi=10;f.poiT=3}});
+    if(st.nm){B.log=`<b>☠ Kâbus</b> · ${st.nmn}`;setTimeout(()=>{if(B&&!B.coach)toast(`☠ ${st.nmn}: ${st.nmd}`)},700)}}
   if(KWM){B.log='<b>Yetenek Arenası</b> · anahtar kelimeler açık';setTimeout(()=>{if(B&&!B.coach)toast('Yetenek Arenası: kartların anahtar kelimeleri bu maçta çalışır')},700)}
   if(B.fld&&!AR){B.log=`Savaş alanı: <b>${B.fld.n}</b>`;setTimeout(()=>{if(B&&!B.coach)toast(`Savaş alanı · ${B.fld.n}: ${B.fld.d}`)},700)}
   if(AR){B.log=`Özel kural: <b>${AR.n}</b>`;setTimeout(()=>{if(B&&!B.coach)toast(`Özel kural: ${AR.n}. ${AR.d}`)},700)}
   document.body.classList.add('inb');renderBattle();scrollTo(0,0);
   setTimeout(()=>{if(!B)return;announceAuras('me');announceAuras('foe')},500);setTimeout(()=>{if(!B)return;[0,1,2].forEach(i=>{exEnter('me',i);exEnter('foe',i)})},1600);
   const go=()=>{if(!B)return;B.t0=Date.now();B.iv=setInterval(clockTick,250);
-    setTimeout(()=>{if(!B||B.over)return;if(st&&st.rule==='first'){B.log='Pusu! Rakip ilk saldırıyor';foeMove()}else meTurn(true)},B.tut?300:1300)};
+    setTimeout(()=>{if(!B||B.over)return;if(st&&(st.rule==='first'||st.nmk==='storm')){B.log=st.nm?'Fırtına! Rakip ilk saldırıyor':'Pusu! Rakip ilk saldırıyor';foeMove()}else meTurn(true)},B.tut?300:1300)};
   {const cm=KWM?'kw':B.cb?'cb':AR?(AR.k==='field'?'fld_'+AR.fld.k:'aw_'+AR.k):B.fld?'fld_'+B.fld.k:null;if(cm&&!B.tut&&(window.__coachF||!coachSeen()[cm])){B.coach=cm;coachMark(cm)}window.__coachF=0}
   if(B.tut)setTimeout(()=>tutArenaIntro(go),700);else if(B.coach){const I=coachIntro(B.coach);if(I)setTimeout(async()=>{if(!B)return;await coachBox(I[0],I[1],I[2],'Başlayalım');if(B)go()},800);else go()}else go();
 }
@@ -2673,7 +2686,7 @@ function renderBattle(){if(!B)return;document.body.dataset.fld=B.fld?B.fld.k:'';
    <div class="b2row me">${me.board.map((f,i)=>bk(f,'me',i)).join('')}</div>
    <div class="b2top me"><div class="lv" data-lv="me">${hearts(me.lives)}</div><b>SEN</b>${auraChips(me.board)}<div class="b2pile"><img src="img/back.webp" alt=""><span>${me.deck.length}</span></div></div>
    <div class="b2hand" id="b2hand">${(P=>me.hand.map((x,j)=>hk(x,j,P(j))).join(''))(handPos(me.hand.length))}</div>
-   ${B.over&&B.pz?pzEnd():B.over&&B.dr?drEnd():B.over&&B.cb?cbEnd():B.over&&B.tw?towerEnd():B.over&&B.adv!=null?`<div class="endb ${B.win?'w':'l'}"><div class="ent">${B.win?(B.first?'Bölüm geçildi!':'Zafer!'):'Yenilgi'}</div>${B.why?`<small class="ewhy">${B.why}</small>`:''}<div class="enr"><span><img src="img/ic/gold.webp" alt="">+${B.g}</span>${B.du?`<span><img src="img/ic/dust.webp" alt="">+${B.du}</span>`:''}${B.pk?`<span><img src="img/ic/pack.webp" alt="">+${B.pk}</span>`:''}${B.sup?`<span><img src="${supArt(B.sup)}" alt="" style="border-radius:4px">+1 ${SUPN[B.sup]}</span>`:''}</div>${B.first&&B.adv>=100?`<div class="lgup"><b>Kadim kart açıldı!</b><small>${BY[EXC[B.adv-100].base].name} kartını koleksiyondan uyandırabilirsin</small></div>`:''}${B.first&&B.adv<100&&B.adv+1<ADV_N&&B.adv%ADV_P===ADV_P-1?`<div class="lgup"><b>Yeni bölge açıldı!</b><small>${ADV_CH[(B.adv+1)/ADV_P][1]}</small></div>`:''}${B.first&&B.adv<100&&B.adv+1>=ADV_N?`<div class="lgup"><b>Macera tamamlandı!</b></div>`:''}${B.win&&B.adv<100&&B.adv+1<ADV_N?`<button class="btn" id="anext">Sonraki bölüm</button>`:`<button class="btn" id="aretry">Tekrar dene</button>`}<button class="btn alt" id="amap">Haritaya dön</button></div>`:B.over&&B.fr?`<div class="endb ${B.win?'w':'l'}"><div class="ent">${B.win?'Zafer!':'Yenilgi'}</div><small class="ewhy">Dostluk maçı · ${escH(B.fr.name)} destesine karşı<br>Kupa ve altın değişmez. Sonucu ${escH(B.fr.name)} de görecek.</small><button class="btn" id="fagain">Tekrar savaş</button><button class="btn alt" id="fleave">Arkadaşlara dön</button></div>`:B.over?`<div class="endb ${B.win?'w':'l'}"><div class="ent">${B.win?'Zafer!':'Yenilgi'}</div>${B.why?`<small class="ewhy">${B.why}</small>`:''}<div class="enr"><span><img src="img/ic/gold.webp" alt="">+${B.g}</span>${B.sp?'':`<span>${trophyIcon()}${B.dt>=0?'+':''}${B.dt}</span>`}</div>${B.sp?`<div class="ensb off">${B.sp==='kw'?'Yetenek Arenası':'Özel Kural'} maçı · kupa ve sezon puanı değişmez</div>`:''}${B.sb?`<div class="ensb">${flameSvg()}${B.sb.n} galibiyet serisi · +${B.sb.tr} kupa, +${B.sb.g} altın dahil</div>`:''}${B.lost>=2?`<div class="ensb off">${B.lost} galibiyetlik seri bitti</div>`:''}${B.chest?`<div class="ench">${chestSvg()}<b>Zafer sandığı kazandın!</b><small>Arena ekranından aç</small></div>`:B.win?!B.sp&&`<div class="ensb">Sandığa ${CHEST.need-(S.chest||0)} galibiyet kaldı</div>`:''}${B.lg1>B.lg0?`<div class="lgup">${lgBadge(B.lg1,1)}<b>${LEAGUES[B.lg1].n} Ligi!</b>${B.reward?`<small>+${B.reward} ücretsiz paket</small>`:''}</div>`:''}<div class="lgline">${lgBadge(B.lg1)}${LEAGUES[B.lg1].n} · ${S.trophy} kupa</div>${B.tutEnd?`<div class="tend"><b>Öğretici tamamlandı!</b><small>Hediye: +1 ücretsiz paket. Şimdi paket aç, koleksiyonunu tamamla, liglerde yüksel.</small></div>`:''}<button class="btn" id="again">Tekrar savaş</button><button class="btn alt" id="leave">Arenadan çık</button></div>`:''}
+   ${B.over&&B.pz?pzEnd():B.over&&B.dr?drEnd():B.over&&B.cb?cbEnd():B.over&&B.tw?towerEnd():B.over&&B.adv!=null&&B.adv>=NM0?nmEnd():B.over&&B.adv!=null?`<div class="endb ${B.win?'w':'l'}"><div class="ent">${B.win?(B.first?'Bölüm geçildi!':'Zafer!'):'Yenilgi'}</div>${B.why?`<small class="ewhy">${B.why}</small>`:''}<div class="enr"><span><img src="img/ic/gold.webp" alt="">+${B.g}</span>${B.du?`<span><img src="img/ic/dust.webp" alt="">+${B.du}</span>`:''}${B.pk?`<span><img src="img/ic/pack.webp" alt="">+${B.pk}</span>`:''}${B.sup?`<span><img src="${supArt(B.sup)}" alt="" style="border-radius:4px">+1 ${SUPN[B.sup]}</span>`:''}</div>${B.first&&B.adv>=100?`<div class="lgup"><b>Kadim kart açıldı!</b><small>${BY[EXC[B.adv-100].base].name} kartını koleksiyondan uyandırabilirsin</small></div>`:''}${B.first&&B.adv<100&&B.adv+1<ADV_N&&B.adv%ADV_P===ADV_P-1?`<div class="lgup"><b>Yeni bölge açıldı!</b><small>${ADV_CH[(B.adv+1)/ADV_P][1]}</small></div>`:''}${B.first&&B.adv<100&&B.adv+1>=ADV_N?`<div class="lgup"><b>Macera tamamlandı!</b></div>`:''}${B.win&&B.adv<100&&B.adv+1<ADV_N?`<button class="btn" id="anext">Sonraki bölüm</button>`:`<button class="btn" id="aretry">Tekrar dene</button>`}<button class="btn alt" id="amap">Haritaya dön</button></div>`:B.over&&B.fr?`<div class="endb ${B.win?'w':'l'}"><div class="ent">${B.win?'Zafer!':'Yenilgi'}</div><small class="ewhy">Dostluk maçı · ${escH(B.fr.name)} destesine karşı<br>Kupa ve altın değişmez. Sonucu ${escH(B.fr.name)} de görecek.</small><button class="btn" id="fagain">Tekrar savaş</button><button class="btn alt" id="fleave">Arkadaşlara dön</button></div>`:B.over?`<div class="endb ${B.win?'w':'l'}"><div class="ent">${B.win?'Zafer!':'Yenilgi'}</div>${B.why?`<small class="ewhy">${B.why}</small>`:''}<div class="enr"><span><img src="img/ic/gold.webp" alt="">+${B.g}</span>${B.sp?'':`<span>${trophyIcon()}${B.dt>=0?'+':''}${B.dt}</span>`}</div>${B.sp?`<div class="ensb off">${B.sp==='kw'?'Yetenek Arenası':'Özel Kural'} maçı · kupa ve sezon puanı değişmez</div>`:''}${B.sb?`<div class="ensb">${flameSvg()}${B.sb.n} galibiyet serisi · +${B.sb.tr} kupa, +${B.sb.g} altın dahil</div>`:''}${B.lost>=2?`<div class="ensb off">${B.lost} galibiyetlik seri bitti</div>`:''}${B.chest?`<div class="ench">${chestSvg()}<b>Zafer sandığı kazandın!</b><small>Arena ekranından aç</small></div>`:B.win?!B.sp&&`<div class="ensb">Sandığa ${CHEST.need-(S.chest||0)} galibiyet kaldı</div>`:''}${B.lg1>B.lg0?`<div class="lgup">${lgBadge(B.lg1,1)}<b>${LEAGUES[B.lg1].n} Ligi!</b>${B.reward?`<small>+${B.reward} ücretsiz paket</small>`:''}</div>`:''}<div class="lgline">${lgBadge(B.lg1)}${LEAGUES[B.lg1].n} · ${S.trophy} kupa</div>${B.tutEnd?`<div class="tend"><b>Öğretici tamamlandı!</b><small>Hediye: +1 ücretsiz paket. Şimdi paket aç, koleksiyonunu tamamla, liglerde yüksel.</small></div>`:''}<button class="btn" id="again">Tekrar savaş</button><button class="btn alt" id="leave">Arenadan çık</button></div>`:''}
   </div>`;
   document.querySelectorAll('.bk[data-s]').forEach(el=>el.onpointerdown=e=>{if(e.button>0)return;tap(el.dataset.s,+el.dataset.i)});
   document.querySelectorAll('.hk').forEach(el=>el.onpointerdown=e=>{if(e.button>0)return;tapHand(+el.dataset.h)});
@@ -2795,14 +2808,16 @@ async function endBattle(win){
   // sunucu çok kısa savaşları kabul etmez: hızlı biten savaşta sonuç, en kısa süre dolana kadar bekletilip öyle gönderilir
   if(Bk.bsT&&!Bk.cb){const need=MR.BATTLE_MIN_MS+1500-(Date.now()-Bk.bsT);if(need>0)await wait(need/(Bk.coach?1.6:1))}
   pendSet({id:Bk.bid,win:!!win,stats:Bk.stats,dmg:dmgS,rid,t:Date.now()});
-  try{r=await act('battle_end',{id:Bk.bid,win:!!win,stats:Bk.stats,dmg:dmgS},{rid});pendSet(null)}
+  const nmX=Bk.adv!=null&&Bk.adv>=NM0&&win?{nh:Bk.me.lives>=BAT.lives,fast:Date.now()-(Bk.t0||Date.now())<=NM_FAST}:{};   // Kâbus yıldızları
+  try{r=await act('battle_end',{id:Bk.bid,win:!!win,stats:Bk.stats,dmg:dmgS,...nmX},{rid});pendSet(null)}
   catch(e){err=e.message;if(!(e.status===0||e.status>=500))pendSet(null);else{err='Bağlantı yok: sonuç bu cihazda bekletiliyor, bağlantı gelince otomatik kaydedilecek.'}}
   if(B!==Bk)return;
   B.busy=false;B.over=true;B.win=win;
   if(B.fr){if(!err)api('/api/duel',{m:'POST',b:{u:B.fr.name,win:!!win}}).catch(()=>{})}
   else if(B.dr)Object.assign(B,r||{},{win});
   else if(B.cb)Object.assign(B,{g:0},r||{},{win,dmgSent:r?r.dmg:dmgS});
-  else if(B.adv!=null||B.tw)Object.assign(B,{first:false,pk:0,du:0,g:0,sup:null,ss:0,ks:0,prl:0,rep:0},r||{},{win});
+  else if(B.adv!=null||B.tw)Object.assign(B,{first:false,pk:0,du:0,g:0,sup:null,ss:0,ks:0,prl:0,rep:0,stars:0,ms:[]},r||{},{win});
+  if(!err&&r&&r.nm&&r.ms&&r.ms.length)setTimeout(()=>r.ms.forEach(m=>rewardPop(`☠ ${m.s} Kâbus yıldızı!`,[m.prl?{k:'c',id:m.prl,n:1,isNew:true}:null,{k:'pk',n:m.pk},{k:'ks',n:m.ks,el:r.el}],ADV_CH[Math.floor((r.adv-NM0)/ADV_P)][1]+' yıldız ödülü')),1300);
   else{const lg=lgOf(S.trophy||0);Object.assign(B,{lg0:lg,g:0,dt:0,sb:null,chest:0,lost:0,lg1:lg,reward:0,tutEnd:0},r||{},{win})}
   if(err){B.why=err;toast(err)}
   else if(r&&r.rf!=null&&r.rf<1){B.why=r.rf>0?`Saatlik ${MR.BATTLE_PER_HOUR} savaş sınırını geçtin: ödüller %${Math.round(r.rf*100)}`:`Saatlik savaş sınırını çok aştın: bu savaştan ödül yok (kupa ve ilerleme sayıldı)`;toast(B.why)}
@@ -3252,7 +3267,7 @@ document.addEventListener('pointerdown',e=>{if(e.target.closest('.btn,.tgo,nav b
 // dosyaları telefonda saklayan servis: içeriği değişen bir görsel/ses olursa ASSET_V artırılır
 // SÜRÜM KONTROLÜ: yeni sürüm yayınlanınca APP_V ve version.txt birlikte artırılır.
 // İnternet varken oyun arada bir version.txt'ye bakar; farklıysa üstte 'Yeni sürüm hazır · Yenile' çıkar (savaş sırasında beklenir).
-const APP_V='2026.11.29-19';
+const APP_V='2026.11.30-1';
 function verCheck(){if(window.claude||!navigator.onLine)return;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=(t||'').trim();if(/^[\w.-]{3,40}$/.test(t)&&t!==APP_V){window.__upd=t;updShow()}}).catch(()=>{})}
 function updShow(){if(!window.__upd||document.getElementById('updb'))return;if(B&&!B.over){window.__updLater=1;return}
@@ -4119,6 +4134,18 @@ function towerEnd(){const el=B.tw.el,f=B.tw.f,top=f+1>=MR.TOWER.floors;
   ${B.prl&&BY[B.prl]?`<div class="lgup"><b>✦ Parlak kart kazandın!</b><small>${BY[B.prl].name}</small></div>`:''}${B.win&&!B.first&&!B.rep?'<small class="ewhy">Bugünkü tekrar ödüllerin bitti</small>':''}
   ${B.win&&!top?`<button class="btn" id="tnext">Sonraki kat</button>`:`<button class="btn" id="tretry">Tekrar dene</button>`}<button class="btn alt" id="tmap">Kuleye dön</button></div>`}
 
+/* ---------- KÂBUS MODU (ekranlar) ---------- */
+const nmV=j=>(S.nm||{})[j]||0,starH=(v,cls='')=>`<span class="nmst ${cls}">${[1,2,4].map(b=>`<i class="${v&b?'on':''}">★</i>`).join('')}</span>`;
+function nmEnd(){const j=B.adv-NM0,p=j%ADV_P,v=B.stars||0;
+  return `<div class="endb ${B.win?'w':'l'}"><div class="ent">${B.win?(B.first?'Kâbus bölümü geçildi!':'Zafer!'):'Yenilgi'}</div>${B.why?`<small class="ewhy">${B.why}</small>`:''}
+  ${B.win?`<div class="nmend">${starH(v,'big')}<small>${v&2?'✓':'✗'} Hiç kalp kaybetmeden · ${v&4?'✓':'✗'} 90 sn içinde</small></div>`:''}
+  <div class="enr"><span><img src="img/ic/gold.webp" alt="">+${B.g||0}</span>${B.du?`<span><img src="img/ic/dust.webp" alt="">+${B.du}</span>`:''}${B.pk?`<span><img src="img/ic/pack.webp" alt="">+${B.pk}</span>`:''}${B.ks?`<span>${gem(B.el,'ks')}+${B.ks}</span>`:''}</div>
+  ${B.tot!=null?`<small class="ewhy">Bu diyarda ${B.tot} / 30 ★</small>`:''}
+  ${B.win&&p<ADV_P-1?`<button class="btn" id="anext">Sonraki Kâbus bölümü</button>`:''}<button class="btn${B.win&&p<ADV_P-1?' alt':''}" id="aretry">${B.win?'Yıldızlar için tekrar':'Tekrar dene'}</button><button class="btn alt" id="amap">Haritaya dön</button></div>`}
+function nmBox(ch){const c=advDone();if(c<(ch+1)*ADV_P)return '';const tot=nmStars(S,ch),cl=(S.nmc||{})[ch]||0;
+  return `<div class="nmbox"><div class="nmh"><b>☠ Kâbus</b><small>${NM_RULE[ADV_CH[ch][0]][1]} · ${tot} / 30 ★</small></div>
+   <div class="nmms">${NM_MS.map((m,k)=>`<span class="${cl&(1<<k)?'got':tot>=m.s?'ok':''}">${m.s}★ ${m.pk?m.pk+' paket':m.ks?m.ks+' kadim taş':'Parlak kart'}</span>`).join('')}</div>
+   <div class="nmrow">${Array.from({length:ADV_P},(_,p)=>{const j=ch*ADV_P+p,v=nmV(j),op=nmOpen(S,j);return `<button class="nmn${op?'':' lock'}${p===ADV_P-1?' boss':''}" data-nm="${j}"><b>${p===ADV_P-1?'☠':p+1}</b>${starH(v)}</button>`}).join('')}</div></div>`}
 /* ---------- MACERA MODU ---------- */
 const advDone=()=>S.advC||0;
 // harita: 10 bölüm iki sıra halinde yılan gibi ilerler, boss sonda
@@ -4134,15 +4161,17 @@ function renderAdv(){if(B)return renderBattle();if(advView==='tw')return renderT
    <div class="advp">${ADV_PTS.map((q,p)=>{const i=ch*ADV_P+p,bs=p===ADV_P-1,st=i<c?'done':i===c?'cur':'lock',S0=bs?advStage(i):null;
      return `<button class="advn ${st}${bs?' boss':''}" data-adv="${i}" style="--x:${q[0]}%;--y:${q[1]}%;--nb:url(img/advn/${ch}.webp)">${bs?`<img src="img/t/${S0.boss.id}.webp" alt="">`:`<span>${p+1}</span>`}${st==='done'?'<i>✓</i>':''}</button>`}).join('')}
     <svg class="advl" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${ADV_PTS.map(q=>q.join(',')).join(' ')}" /></svg></div>
-   ${c>=(ch+1)*ADV_P?`<button class="advx${(S.exB||{})[ch]?' done':''}" data-adv="${100+ch}"><img src="img/s/${MR.advEX(ch).id}.jpg" alt=""><span><small>${KDI}Kadim boss</small><b>Kadim ${MR.advEX(ch).name}</b></span>${(S.exB||{})[ch]?'<i>✓</i>':''}</button>`:''}</div>`}).join('')}`;
-  bindAdvSw();document.querySelectorAll('.advx').forEach(b=>b.onclick=()=>advInfo(+b.dataset.adv));{const ac=$('#advgo');if(ac)ac.onclick=()=>advInfo(+ac.dataset.adv)}
+   ${c>=(ch+1)*ADV_P?`<button class="advx${(S.exB||{})[ch]?' done':''}" data-adv="${100+ch}"><img src="img/s/${MR.advEX(ch).id}.jpg" alt=""><span><small>${KDI}Kadim boss</small><b>Kadim ${MR.advEX(ch).name}</b></span>${(S.exB||{})[ch]?'<i>✓</i>':''}</button>`:''}${nmBox(ch)}</div>`}).join('')}`;
+  bindAdvSw();document.querySelectorAll('.advx').forEach(b=>b.onclick=()=>advInfo(+b.dataset.adv));
+  document.querySelectorAll('.nmn').forEach(b=>b.onclick=()=>{const j=+b.dataset.nm;if(!nmOpen(S,j)){toast('Önce önceki Kâbus bölümünü geç');return}advInfo(NM0+j)});{const ac=$('#advgo');if(ac)ac.onclick=()=>advInfo(+ac.dataset.adv)}
   if(NUI())document.querySelectorAll('.advc .advh').forEach(h=>h.onclick=()=>{const d=h.parentNode,ch=+d.dataset.ch,op=!d.classList.contains('open');document.querySelectorAll('.advc.open').forEach(x=>x.classList.remove('open'));if(op)d.classList.add('open');window.__advOpen=op?ch:-1;buzz(5)});
   document.querySelectorAll('.advn').forEach(b=>b.onclick=()=>{const i=+b.dataset.adv;if(i>c){toast('Önce önceki bölümü geç');return}advInfo(i)})}
-function advInfo(i){const st=advStage(i),ov=$('#ov'),R=ADV_RULE[st.rule],first=st.x?!(S.exB||{})[st.ch]:i>=advDone();ov.className='ov on';
+function advInfo(i){const st=advStage(i),ov=$('#ov'),R=st.nm?[`☠ ${st.nmn}`,st.nmd+(st.rule==='boss'?' · Boss %50 fazla canla ve dolu başlar':'')]:ADV_RULE[st.rule],first=st.nm?!(nmV(i-NM0)&1):st.x?!(S.exB||{})[st.ch]:i>=advDone();ov.className='ov on';
   ov.innerHTML=`<div class="fp advi" style="--ac:${AUC[st.el]}"><div class="sth"><b>${st.x?'KADİM BOSS · ':st.p===ADV_P-1?'BOSS · ':''}${st.name}</b><button class="stx" id="aix">✕</button></div>
-   <div class="advr">${st.rule!=='none'?`<b>${R[0]}</b><span>${R[1]}</span>`:`<b>Normal savaş</b><span>Özel kural yok</span>`}</div>${fldBox(st.fld)}
+   <div class="advr">${st.nm||st.rule!=='none'?`<b>${R[0]}</b><span>${R[1]}</span>`:`<b>Normal savaş</b><span>Özel kural yok</span>`}</div>${fldBox(st.fld)}
    <small class="advs">Rakip destesi</small><div class="advd">${st.deck.map(c=>`<div class="advdc r${c.r}${st.boss&&c.id===st.boss.id?' bs':''}"><img src="img/t/${c.id}.webp" alt=""><span>${c.name}</span></div>`).join('')}</div>
-   <small class="advs">${first?'İlk geçiş ödülü':'Tekrar ödülü'}</small><div class="advw"><span><img src="img/ic/gold.webp" alt="">${first?st.gold:Math.round(st.gold/4)}</span>${first?`<span><img src="img/ic/dust.webp" alt="">${st.dust}</span>${st.pack?`<span><img src="img/ic/pack.webp" alt="">+${st.pack} paket</span>`:''}${(()=>{const k=st.x||st.p===ADV_P-1?'evo':st.el;return `<span><img src="${supArt(k)}" alt="" style="border-radius:4px">${SUPN[k]}</span>`})()}`:''}</div>${st.x?`<small class="advs">Bu boss'u yenince ${BY[st.boss.base].name} kartını uyandırabilirsin (kart detayından)</small>`:''}
+   <small class="advs">${first?'İlk geçiş ödülü':'Tekrar ödülü'}</small><div class="advw"><span><img src="img/ic/gold.webp" alt="">${first?st.gold:Math.round(st.gold/4)}</span>${first?`<span><img src="img/ic/dust.webp" alt="">${st.dust}</span>${st.pack?`<span><img src="img/ic/pack.webp" alt="">+${st.pack} paket</span>`:''}${st.nm?(st.ks?`<span>${gem(st.el,'ks')}+${st.ks} kadim taş</span>`:''):(()=>{const k=st.x||st.p===ADV_P-1?'evo':st.el;return `<span><img src="${supArt(k)}" alt="" style="border-radius:4px">${SUPN[k]}</span>`})()}`:''}</div>
+   ${st.nm?`<small class="advs">Yıldızlar ${starH(nmV(i-NM0))} · 1★ kazan · 2★ hiç kalp kaybetmeden kazan · 3★ 90 saniye içinde kazan</small>`:''}${st.x?`<small class="advs">Bu boss'u yenince ${BY[st.boss.base].name} kartını uyandırabilirsin (kart detayından)</small>`:''}
    <button class="btn" id="aigo">Savaşa gir</button></div>`;
   $('#aix').onclick=()=>{ov.className='ov';ov.innerHTML=''};
   $('#aigo').onclick=()=>{if(!uniq()){toast('Önce bir paket aç');return}ov.className='ov';ov.innerHTML='';startBattle(i)}}
