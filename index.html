@@ -1492,7 +1492,7 @@ body.nui .frp{animation:popin .25s ease}
 <div id="title"><div class="tbg"></div><div class="tlogo"><img class="tlimg" src="img/logo.webp" alt="Mythbeast Realm"><span class="t3">Seri 1 · Elementler</span></div>
 <button class="sndb tsnd" id="tsnd" aria-label="Ses"></button><div class="tbtm"><button class="tgo" id="tgo" aria-label="Oyna"><img src="img/btn_play.webp" alt="Oyna"></button><p class="tinfo" id="tinfo"></p></div></div>
 
-<script src="rules.js?v=39"></script>
+<script src="rules.js?v=40"></script>
 <script>
 {
 // Ortak kurallar (rules.js): kart verisi ve ekonomi. Oyun ve sunucu aynı dosyayı kullanır.
@@ -3272,7 +3272,7 @@ document.addEventListener('pointerdown',e=>{if(e.target.closest('.btn,.tgo,nav b
 // dosyaları telefonda saklayan servis: içeriği değişen bir görsel/ses olursa ASSET_V artırılır
 // SÜRÜM KONTROLÜ: yeni sürüm yayınlanınca APP_V ve version.txt birlikte artırılır.
 // İnternet varken oyun arada bir version.txt'ye bakar; farklıysa üstte 'Yeni sürüm hazır · Yenile' çıkar (savaş sırasında beklenir).
-const APP_V='2026.11.30-2';
+const APP_V='2026.12.04-1';
 function verCheck(){if(window.claude||!navigator.onLine)return;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=(t||'').trim();if(/^[\w.-]{3,40}$/.test(t)&&t!==APP_V){window.__upd=t;updShow()}}).catch(()=>{})}
 function updShow(){if(!window.__upd||document.getElementById('updb'))return;if(B&&!B.over){window.__updLater=1;return}
@@ -3314,7 +3314,7 @@ function nuiProf(j,st,lg,rate,done,R){const L=LEAGUES[lg],ring=(p,c,t,l)=>`<div 
   return `<div class="pfhero" style="--lc:${L.col}"><div class="pfglow"></div>
     <div class="pfava${R.self?' me':''}"><i></i><img src="img/t/${j.av}.webp" alt=""><b>${st.lvl}</b>${R.self?'<em>✎</em>':''}</div>
     <div class="pfhn"><b>${escH(j.name)}</b>${j.clan?`<small>🛡️ ${escH(j.clan)}</small>`:'<small>Klansız</small>'}
-      <div class="pflg"><img src="img/lg/${lg}.webp" alt=""><span>${L.n} Ligi</span><em>🏆 ${st.tr}</em></div>
+      <div class="pflg"><img src="img/lg/${lg}.webp" alt=""><span>${L.n} Ligi</span><em title="En yüksek kupa">🏆 ${st.ttr!=null?st.ttr:st.tr} <small>en yüksek</small></em></div>
       <small class="pfbest">En iyi: ${LEAGUES[Math.min(Math.max(st.bestLg||0,st.topLg||0),LEAGUES.length-1)].n}${st.ssBest?` · Sezon ${st.ssBest}.`:''}</small></div></div>
   <div class="pfbtn">${btns}</div>
   <div class="pkrs">${ring(rate,'#3fd18f','%'+rate,'Kazanma')}${ring(st.col/st.tot*100,'#ffcf6a',st.col,'Koleksiyon')}${ring(st.advC/st.advN*100,'#7ad8ff',st.advC,'Macera')}${ring(done/j.ach.length*100,'#ff7ad9',done,'Başarım')}</div>
@@ -3335,7 +3335,7 @@ async function openProfile(name){if(window.claude)return;const ov=$('#ov');const
   const st=j.stats,lg=Math.min(st.lg,LEAGUES.length-1),rate=st.w+st.l?Math.round(st.w/(st.w+st.l)*100):0,done=j.ach.filter(a=>a.done).length;
   const R=j.rel;
   if(NUI())shell(nuiProf(j,st,lg,rate,done,R));else shell(`<div class="pfh"><div class="pfav"><img class="pfi" src="img/t/${j.av}.webp" alt=""><img class="avlg" src="img/lg/${lg}.webp" alt=""></div>
-      <div class="pfn"><b>${escH(j.name)}</b><small>${j.clan?'🛡️ '+escH(j.clan)+' · ':''}Seviye ${st.lvl}</small><small>${LEAGUES[lg].n} Ligi · 🏆 ${st.tr} · En iyi: ${LEAGUES[Math.min(Math.max(st.bestLg||0,st.topLg||0),LEAGUES.length-1)].n}</small></div></div>
+      <div class="pfn"><b>${escH(j.name)}</b><small>${j.clan?'🛡️ '+escH(j.clan)+' · ':''}Seviye ${st.lvl}</small><small>${LEAGUES[lg].n} Ligi · 🏆 ${st.ttr!=null?st.ttr:st.tr} en yüksek · En iyi: ${LEAGUES[Math.min(Math.max(st.bestLg||0,st.topLg||0),LEAGUES.length-1)].n}</small></div></div>
     <div class="pfbtn">${R.self?`<button class="btn alt" id="pfav">Profil resmini değiştir</button>`:`${R.friend||R.clanmate?`<button class="btn" id="pffight">Savaş</button>`:''}${j.view?'<button class="btn alt" id="pfdeck">Destesi</button><button class="btn alt" id="pfcards">Kartları</button>':''}${R.friend?'':R.pending?'<button class="btn alt" disabled>İstek bekliyor</button>':'<button class="btn alt" id="pfadd">Arkadaş ekle</button>'}`}</div>
     <p class="frh">İstatistikler</p>
     <div class="pfst"><div><b>${st.w}/${st.l}</b><small>Arena G/M</small></div><div><b>%${rate}</b><small>Kazanma</small></div><div><b>${st.bestStk}</b><small>En uzun seri</small></div>
@@ -3390,7 +3390,7 @@ function friendsCard(){if(window.claude)return '';const a=accGet(),n=window.__fr
 const snLeft=ms=>{ms=Math.max(0,ms);const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4);return d?`${d}g ${h}sa ${m}dk`:h?`${h}sa ${m}dk`:`${m}dk`};
 function seasonCard(){if(window.claude||!accGet().user)return '';const J=window.__sn,ends=J?J.ends:MR.seasonEnd(MR.seasonOf(Date.now()));
   const me=J&&J.rows.findIndex(r=>r.me),r=J&&me>=0?J.rows[me]:null;
-  return `<button class="frc snc" id="snbtn"><img class="fri" src="img/ic/season.webp" alt="" onerror="this.outerHTML='<span class=&quot;fri fre&quot;>🏆</span>'"><b>Haftalık Sezon<small class="snrk">${r?`${me+1}. sıradasın · ${r.pts} puan`:'Arkadaşlar ve klanla yarış'}</small></b><span class="sncd"><small>Bitişe</small><em id="sncd">${snLeft(ends-Date.now())}</em></span></button>`}
+  return `<button class="frc snc" id="snbtn"><img class="fri" src="img/ic/season.webp" alt="" onerror="this.outerHTML='<span class=&quot;fri fre&quot;>🏆</span>'"><b>Haftalık Sezon<small class="snrk">${r?`${me+1}. sıradasın · ${r.pts} kupa`:'Arkadaşlar ve klanla yarış'}</small></b><span class="sncd"><small>Bitişe</small><em id="sncd">${snLeft(ends-Date.now())}</em></span></button>`}
 setInterval(()=>{const e=$('#sncd');if(!e)return;const J=window.__sn,ends=J?J.ends:MR.seasonEnd(MR.seasonOf(Date.now()));
   if(J&&Date.now()>=J.ends&&cloudOn())seasonLoad();e.textContent=snLeft(ends-Date.now())},20000);
 async function seasonLoad(){if(!cloudOn())return null;window.__snT=Date.now();
@@ -3432,7 +3432,7 @@ async function openSeason(view){const ov=$('#ov');ov.className='ov on';view=view
       <div class="nm"><b data-prof="${escH(r.name)}">${escH(r.name)}${r.me?' (sen)':''}</b><small>${pl?`${r.wins} G · ${r.losses} M`:'Bu sezon oynamadı'}</small></div><b class="snpt">${r.pts}</b></div>`}).join('')}</div>
     <p class="frh">Sezon sonu ödülleri</p>
     <div class="frl snrw">${j.rewards.map((w,i)=>`<div class="frd">${md[i]} <b>${i+1}.</b> ${w.pk} paket + ${w.g} altın</div>`).join('')}<div class="frd">🎖️ Oynayan herkes: ${j.part.g} altın</div></div>
-    <p class="sionote">Puan = bu hafta arenada kazandığın net kupa, eşitlikte galibiyet sayısı. Sezon her pazar 07:00'de biter. İlk 3 ödülü için en az ${j.minPlayers} kişinin oynaması gerekir (şu an ${act}). Ödülünü yeni sezonda oyuna girince alırsın.</p>`);bindTabs()}
+    <p class="sionote">Sıralama kupaya göre, eşitlikte galibiyet sayısı. Sezon her pazar 07:00'de biter; kupalar sıfırlanmaz, 900'ün üstündeki kısmın yarısı silinir. Ödül sıralaması için o hafta arenada oynamış olmak gerekir. İlk 3 ödülü için en az ${j.minPlayers} kişinin oynaması gerekir (şu an ${act}). Ödülünü yeni sezonda oyuna girince alırsın.</p>`);bindTabs()}
 function clanCard(){if(window.claude)return '';const a=accGet(),n=window.__clBd||0,cn=window.__clName;
   return `<button class="frc" id="clbtn"><img class="fri" src="img/ic/clan.webp" alt="" onerror="this.outerHTML='<span class=&quot;fri fre&quot;>🛡️</span>'"><b>Klan</b><small>${a.user?(cn?escH(cn):'Klan kur ya da katıl'):'Giriş yapınca açılır'}</small>${n?`<span class="frbd">${n}</span>`:''}</button>`}
 // rozetler: arkadaşlık istekleri (Arkadaşlar), klan katılım istekleri ve sana gelen bağışlar (Klan)

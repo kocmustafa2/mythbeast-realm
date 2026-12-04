@@ -402,7 +402,7 @@ const fresh=()=>({gold:ECON.startGold,dust:0,free:ECON.freePacks,owned:{},pity:0
    EKONOMİ — sadece bu fonksiyonlar altın, kart, toz, paket vb. değiştirir.
    ===================================================================== */
 // Sunucunun sahip olduğu alanlar: istemcinin kaydetme isteği bunları DEĞİŞTİREMEZ.
-const ECON_KEYS=['gold','dust','free','owned','shiny','sup','supV','supV2','pity','xp','lvl','opened','trophy','bestLg','topLg','ls','lsPk','lsR','nm','nmc','wins','losses',
+const ECON_KEYS=['gold','dust','free','owned','shiny','sup','supV','supV2','pity','xp','lvl','opened','trophy','bestLg','topLg','topTr','ls','lsPk','lsR','nm','nmc','wins','losses',
   'streak','lstreak','chest','chests','hist','gift','gt','advC','advV','exB','rqT','dn','dq','rare','tp','uidN','tut','bt','bl',
   'av','bestStk','dnTot','evoN','awkN','ssBest','ach','achC','rq','lgn','lv','ss','ks','tw','twd','dr','drN','drBest','ev','pz','pzN','cbd','mer'];
 // İstemcinin değiştirebildiği zararsız alanlar (ayarlar, deste seçimi, ipuçları).
@@ -517,7 +517,7 @@ function battleEnd(st,p,ctx){const bt=st.bt,now=ctx.now;
   st.trophy=Math.max(0,(st.trophy||0)+R.dt);if(win)st.wins++;else st.losses++;
   st.hist=[...(st.hist||[]),{w:win?1:0,dt:R.dt}].slice(-5);
   R.tutEnd=0;if(st.tut===6){st.tut=8;st.free++;R.tutEnd=1}
-  R.lg1=lgOf(st.trophy);R.reward=0;if(R.lg1>(st.bestLg||0)){for(let k=(st.bestLg||0)+1;k<=R.lg1;k++)R.reward+=LEAGUES[k].reward;st.free+=R.reward;st.bestLg=R.lg1}st.lsPk=Math.max(st.lsPk||0,R.lg1);st.topLg=Math.max(st.topLg||0,R.lg1);
+  R.lg1=lgOf(st.trophy);R.reward=0;if(R.lg1>(st.bestLg||0)){for(let k=(st.bestLg||0)+1;k<=R.lg1;k++)R.reward+=LEAGUES[k].reward;st.free+=R.reward;st.bestLg=R.lg1}st.topTr=Math.max(st.topTr||0,st.trophy||0);st.lsPk=Math.max(st.lsPk||0,R.lg1);st.topLg=Math.max(st.topLg||0,R.lg1);
   R.trophy=st.trophy;R.streak=st.streak||0;R.chestP=st.chest||0;return R}
 
 // Bitmeden terk edilen arena savaşı yenilgi sayılır (kaybedeceğini görünce sayfayı yenileyip kaçmayı önler).
@@ -756,7 +756,7 @@ function act(st,a,p,ctx){p=p||{};const rng=ctx.rng,now=ctx.now;normalize(st,ctx)
   throw uerr('Bilinmeyen işlem.');
 }
 /* ---------- HAFTALIK SEZON (arkadaşlar + klan arası) ----------
-   Sezon her pazar 07:00 Türkiye saatinde (UTC+3) biter ve yenisi başlar. Puan = sezonda arenada kazanılan net kupa. */
+   Sezon her pazar 07:00 Türkiye saatinde (UTC+3) biter ve yenisi başlar. Sıralama kupaya göre (2026-12-04'ten beri; önceden net kupa puanıydı). */
 const SEASON={week:604800e3,offset:3*86400e3+4*3600e3,   // 1970-01-04 pazar 07:00 UTC+3 (04:00 UTC)
   rewards:[{pk:5,g:600},{pk:3,g:400},{pk:2,g:200}],part:{pk:0,g:100},minPlayers:3,
   // genel (tüm oyuncular) sıralamasının küçük ödülü: önceki sezonda en az gMin oyuncu oynadıysa ilk 3
@@ -767,17 +767,19 @@ const seasonEnd=id=>(id+1)*SEASON.week+SEASON.offset;
 function seasonRewardFor(rows){const P=rows.filter(r=>(r.wins||0)+(r.losses||0)>0).sort((a,b)=>(b.pts-a.pts)||((b.wins||0)-(a.wins||0)));
   const i=P.findIndex(r=>r.me);if(i<0)return null;const rank=i+1;
   const top=P.length>=SEASON.minPlayers&&rank<=3?SEASON.rewards[rank-1]:null;return{rank,n:P.length,...(top||SEASON.part),top:!!top}}
-/* ---------- LİG SEZONU: her 4 haftada bir (haftalık sezonla aynı anda, pazar 07:00 TSİ) yumuşak lig sıfırlaması ----------
+/* ---------- LİG SEZONU: her hafta (haftalık sezonla aynı anda, pazar 07:00 TSİ) yumuşak lig sıfırlaması ----------
    İlk lig sezonu 29 Kasım 2026 pazar 07:00'de bitti (haftalık sezon 2969 başı). Sıfırlamada: sezonda ulaşılan en yüksek lige göre ödül,
    900 kupanın üstü yarıya iner, 'ulaşılan en yüksek lig' yeni lige çekilir (lig atlama paketleri yeniden kazanılır). topLg: tüm zamanların en iyisi (profil/başarım). */
-const LSN={weeks:4,anchor:2969,floor:900,
-  rw:[{g:200},{g:400,pk:1},{g:700,pk:2},{g:1000,pk:3},{g:1500,pk:4,ks:1},{g:2000,pk:5,ks:2},{g:2500,pk:6,ks:3},{g:3000,pk:8,ks:4},{g:4000,pk:10,ks:5}]};
+// 2026-12-04: haftalığa çevrildi (her pazar 07:00, haftalık sezonla birlikte); ödüller haftalık olduğu için küçültüldü
+const LSN={weeks:1,anchor:2969,floor:900,
+  rw:[{g:100},{g:150},{g:250},{g:400,pk:1},{g:500,pk:1},{g:700,pk:1,ks:1},{g:900,pk:2,ks:1},{g:1100,pk:2,ks:1},{g:1400,pk:3,ks:2}]};
 const lsOf=now=>Math.floor((seasonOf(now)-LSN.anchor)/LSN.weeks);
 const lsEnd=id=>seasonEnd(LSN.anchor+(id+1)*LSN.weeks-1);
 const lsSoft=t=>t>LSN.floor?LSN.floor+Math.floor((t-LSN.floor)/2):t;
 function lsTick(st,now,rng){const cur=lsOf(now);st.topLg=Math.max(st.topLg||0,st.bestLg||0);
   if(st.ls==null&&!(st.wins||0)&&!(st.losses||0)&&!(st.trophy||0)){st.ls=cur;st.lsPk=0;return null}   // yeni hesap: sıfırlama/ödül yok
   if(st.ls!=null&&st.ls>=cur)return null;
+  st.topTr=Math.max(st.topTr||0,st.trophy||0);   // profilde görünen en yüksek kupa sıfırlamadan etkilenmez
   const pk=Math.min(LEAGUES.length-1,Math.max(st.lsPk!=null?st.lsPk:(st.bestLg||0),lgOf(st.trophy||0))),rw=LSN.rw[pk],from=st.trophy||0,to=lsSoft(from);
   st.gold=(st.gold||0)+(rw.g||0);st.free=(st.free||0)+(rw.pk||0);let el=null;if(rw.ks){el=ELS[Math.floor((rng||Math.random)()*ELS.length)];giveKS(st,el,rw.ks)}
   st.trophy=to;st.bestLg=lgOf(to);st.lsPk=st.bestLg;st.ls=cur;st.lsR={id:cur-1,lg:pk,g:rw.g||0,pk:rw.pk||0,ks:rw.ks||0,el,from,to};return st.lsR}
@@ -801,7 +803,7 @@ function donateGet(st,id){st.owned[id]=own(st,id)+1}
 function clanPay(st){if((st.gold||0)<CLAN.cost)throw uerr(`Klan kurmak için ${CLAN.cost} altın gerekli.`);st.gold-=CLAN.cost}
 
 // arkadaşların göreceği özet (sunucu hesaplar)
-function pubStats(st){return{tr:st.trophy||0,lg:lgOf(st.trophy||0),lvl:st.lvl||1,col:CARDS.filter(c=>own(st,c.id)>0).length,tot:N,w:st.wins||0,l:st.losses||0,av:avatarOf(st),lv:pubLv(st)}}
+function pubStats(st){return{tr:st.trophy||0,ttr:Math.max(st.topTr||0,st.trophy||0),lg:lgOf(st.trophy||0),lvl:st.lvl||1,col:CARDS.filter(c=>own(st,c.id)>0).length,tot:N,w:st.wins||0,l:st.losses||0,av:avatarOf(st),lv:pubLv(st)}}
 function pubLv(st){const o={};for(const k in (st.lv||{})){const L=lvOf(st,k);if(L>0&&own(st,+k)>0)o[k]=L}return o}
 
 /* ---------- PROFİL: RESİM VE BAŞARIMLAR ---------- */

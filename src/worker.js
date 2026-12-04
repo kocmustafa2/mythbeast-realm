@@ -87,7 +87,8 @@ function ensureSchema(db) {
     // kayıt sürümü: iki cihaz aynı anda oynarsa eski sürüm yenisinin üstüne yazamaz
     const addCol = async sql => { try { await db.prepare(sql).run(); } catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; } };
     await addCol('ALTER TABLE saves ADD COLUMN rev INTEGER NOT NULL DEFAULT 0');
-    await addCol('ALTER TABLE users ADD COLUMN banned INTEGER NOT NULL DEFAULT 0');   // engellenen oyuncu giriş yapamaz
+    await addCol('ALTER TABLE users ADD COLUMN banned INTEGER NOT NULL DEFAULT 0');
+    await addCol('ALTER TABLE season_stats ADD COLUMN tr INTEGER');   // haftalık sıralama: oyuncunun o haftaki son kupası   // engellenen oyuncu giriş yapamaz
     await addCol('ALTER TABLE users ADD COLUMN rsalt TEXT');   // kurtarma kodu (şifre gibi gizlenerek saklanır)
     await addCol('ALTER TABLE users ADD COLUMN rhash TEXT');
   }).catch(e => { schemaReady = null; throw e; });
@@ -426,8 +427,8 @@ async function handleApi(req, env, path) {
       if (rev === false) continue;          // aynı anda başka bir işlem yazdı: baştan dene
       try { await econLog(db, user.id, a, before, econSnap(st), rid ? null : 'rid yok'); } catch (e) { console.warn('econ_log', e && e.message); }
       // sezon puanı: sadece arena (bitirilen ya da terk edilip yenilgi sayılan savaşlar)
-      const sAdd = (pts, w, l) => db.prepare('INSERT INTO season_stats (user_id, season, pts, wins, losses) VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_id, season) DO UPDATE SET pts = pts + excluded.pts, wins = wins + excluded.wins, losses = losses + excluded.losses')
-        .bind(user.id, MR.seasonOf(Date.now()), pts, w, l).run();
+      const sAdd = (pts, w, l) => db.prepare('INSERT INTO season_stats (user_id, season, pts, wins, losses, tr) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(user_id, season) DO UPDATE SET pts = pts + excluded.pts, wins = wins + excluded.wins, losses = losses + excluded.losses, tr = excluded.tr')
+        .bind(user.id, MR.seasonOf(Date.now()), pts, w, l, st.trophy || 0).run();
       if (a === 'battle_end' && r && r.mode === 'arena' && !r.sp) await sAdd(r.dt || 0, r.win ? 1 : 0, r.win ? 0 : 1);
       if (a === 'battle_start' && r && r.forfeit) await sAdd(r.forfeit.dt || 0, 0, 1);
       if (a === 'cboss_claim' && cbOk) await db.prepare('INSERT OR IGNORE INTO clan_boss_claims (clan_id, week, user_id, t) VALUES (?, ?, ?, ?)').bind(cbClan, cbOk.w, user.id, Date.now()).run();
@@ -780,9 +781,11 @@ async function handleApi(req, env, path) {
     const mc = await myClan(db, user.id);
     if (mc) for (const r of ((await db.prepare('SELECT user_id AS id FROM clan_members WHERE clan_id = ?').bind(mc.clan_id).all()).results || [])) ids.add(r.id);
     const idl = [...ids], ph = idl.map(() => '?').join(',');
-    const rowsOf = async sid => ((await db.prepare(`SELECT u.id, u.name, p.stats, s.pts, s.wins, s.losses FROM users u LEFT JOIN pub p ON p.user_id = u.id
+    // haftalık sıralama artık KUPAYA göre (sıfırlanmaz): o hafta oynadıysa haftanın son kupası, oynamadıysa şu anki kupası (pub.stats.tr)
+    const trOf = r => r.tr != null ? r.tr : (r.stats ? (JSON.parse(r.stats).tr || 0) : 0);
+    const rowsOf = async sid => ((await db.prepare(`SELECT u.id, u.name, p.stats, s.pts, s.wins, s.losses, s.tr FROM users u LEFT JOIN pub p ON p.user_id = u.id
       LEFT JOIN season_stats s ON s.user_id = u.id AND s.season = ? WHERE u.id IN (${ph})`).bind(sid, ...idl).all()).results || [])
-      .map(r => ({ id: r.id, name: r.name, me: r.id === user.id, lg: r.stats ? (JSON.parse(r.stats).lg || 0) : 0, av: r.stats ? (JSON.parse(r.stats).av || 0) : 0, pts: r.pts || 0, wins: r.wins || 0, losses: r.losses || 0 }));
+      .map(r => ({ id: r.id, name: r.name, me: r.id === user.id, lg: r.stats ? (JSON.parse(r.stats).lg || 0) : 0, av: r.stats ? (JSON.parse(r.stats).av || 0) : 0, pts: trOf(r), wins: r.wins || 0, losses: r.losses || 0 }));
     // önceki sezonun ödülü: bir kez (season_claims satırı kilit görevi görür)
     let reward = null, save = null, rev = null;
     const lock = await db.prepare('INSERT INTO season_claims (user_id, season, t) VALUES (?, ?, ?) ON CONFLICT DO NOTHING').bind(user.id, prev, now).run();
@@ -796,9 +799,9 @@ async function handleApi(req, env, path) {
     const rows = (await rowsOf(cur)).sort((a, b) => (b.pts - a.pts) || (b.wins - a.wins) || a.name.localeCompare(b.name, 'tr'))
       .map(({ id, ...r }) => r);
     // GENEL SIRALAMA: o sezon arenada oynayan bütün oyuncular (ilk 50 + benim sıram)
-    const GSEL = `SELECT u.id, u.name, p.stats, s.pts, s.wins, s.losses FROM season_stats s JOIN users u ON u.id = s.user_id LEFT JOIN pub p ON p.user_id = u.id
-      WHERE s.season = ? AND (s.wins + s.losses) > 0 AND u.banned = 0 ORDER BY s.pts DESC, s.wins DESC, u.name`;
-    const gmap = r => ({ name: r.name, me: r.id === user.id, lg: r.stats ? (JSON.parse(r.stats).lg || 0) : 0, av: r.stats ? (JSON.parse(r.stats).av || 0) : 0, pts: r.pts || 0, wins: r.wins || 0, losses: r.losses || 0 });
+    const GSEL = `SELECT u.id, u.name, p.stats, s.pts, s.wins, s.losses, s.tr FROM season_stats s JOIN users u ON u.id = s.user_id LEFT JOIN pub p ON p.user_id = u.id
+      WHERE s.season = ? AND (s.wins + s.losses) > 0 AND u.banned = 0 ORDER BY COALESCE(s.tr, 0) DESC, s.wins DESC, u.name`;
+    const gmap = r => ({ name: r.name, me: r.id === user.id, lg: r.stats ? (JSON.parse(r.stats).lg || 0) : 0, av: r.stats ? (JSON.parse(r.stats).av || 0) : 0, pts: trOf(r), wins: r.wins || 0, losses: r.losses || 0 });
     const gAll = (await db.prepare(GSEL).bind(cur).all()).results || [];
     const gi = gAll.findIndex(r => r.id === user.id);
     const global = { rows: gAll.slice(0, 50).map(gmap), total: gAll.length, meRank: gi >= 0 ? gi + 1 : 0, me: gi >= 50 ? gmap(gAll[gi]) : null };
