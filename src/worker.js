@@ -64,6 +64,8 @@ function ensureSchema(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS match_log (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, t INTEGER NOT NULL, mode TEXT NOT NULL, opp TEXT, win INTEGER NOT NULL, dt INTEGER NOT NULL DEFAULT 0)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS match_log_u ON match_log (user_id, t)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS season_stats (user_id INTEGER NOT NULL, season INTEGER NOT NULL, pts INTEGER NOT NULL DEFAULT 0, wins INTEGER NOT NULL DEFAULT 0, losses INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, season))`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS live_duels (id TEXT PRIMARY KEY, a INTEGER NOT NULL, b INTEGER NOT NULL, status TEXT NOT NULL, t INTEGER NOT NULL, w INTEGER)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS live_duels_b ON live_duels (b, status)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS season_claims (user_id INTEGER NOT NULL, season INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (user_id, season))`),
     db.prepare(`CREATE TABLE IF NOT EXISTS clan_boss (clan_id INTEGER NOT NULL, week INTEGER NOT NULL, hp INTEGER NOT NULL, max INTEGER NOT NULL, dmg TEXT NOT NULL DEFAULT '{}', killed INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (clan_id, week))`),
     db.prepare(`CREATE TABLE IF NOT EXISTS clan_boss_claims (clan_id INTEGER NOT NULL, week INTEGER NOT NULL, user_id INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (clan_id, week, user_id))`),
@@ -450,6 +452,34 @@ async function handleApi(req, env, path) {
   }
 
   // ---------- ARKADAŞLAR ----------
+  // ---------- CANLI DÜELLO (1vs1): davet → kabul → WebSocket odası (DuelRoom) ----------
+  if (path === '/api/duel/invite' && method === 'POST') {
+    const b = await readBody(req), o = await userByName(db, b.name);
+    if (!o || o.id === user.id) return err('Oyuncu bulunamadı.');
+    if (!(await canDuel(db, user.id, o.id))) return err('Sadece arkadaşlarını ya da klan üyelerini düelloya çağırabilirsin.');
+    const now = Date.now(), id = [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('');
+    await db.prepare("UPDATE live_duels SET status = 'exp' WHERE a = ? AND status = 'wait'").bind(user.id).run();
+    await db.prepare("INSERT INTO live_duels (id, a, b, status, t) VALUES (?, ?, ?, 'wait', ?)").bind(id, user.id, o.id, now).run();
+    return json({ id });
+  }
+  if (path === '/api/duel/inbox' && method === 'GET') {
+    const now = Date.now();
+    const inc = (await db.prepare("SELECT d.id, u.name, d.t FROM live_duels d JOIN users u ON u.id = d.a WHERE d.b = ? AND d.status = 'wait' AND d.t > ? ORDER BY d.t DESC LIMIT 3").bind(user.id, now - 90e3).all()).results || [];
+    const out = await db.prepare("SELECT d.id, d.status, u.name FROM live_duels d JOIN users u ON u.id = d.b WHERE d.a = ? AND d.t > ? ORDER BY d.t DESC LIMIT 1").bind(user.id, now - 120e3).first();
+    return json({ inc, out: out || null });
+  }
+  if (path === '/api/duel/answer' && method === 'POST') {
+    const b = await readBody(req), d = await db.prepare('SELECT * FROM live_duels WHERE id = ?').bind(String(b.id || '')).first();
+    if (!d || d.b !== user.id) return err('Davet bulunamadı.');
+    if (d.status !== 'wait' || d.t < Date.now() - 95e3) return err('Davetin süresi doldu.');
+    await db.prepare('UPDATE live_duels SET status = ? WHERE id = ?').bind(b.ok ? 'acc' : 'dec', d.id).run();
+    return json({ ok: true });
+  }
+  if (path === '/api/duel/cancel' && method === 'POST') {
+    const b = await readBody(req);
+    await db.prepare("UPDATE live_duels SET status = 'exp' WHERE id = ? AND a = ? AND status = 'wait'").bind(String(b.id || ''), user.id).run();
+    return json({ ok: true });
+  }
   if (path === '/api/friends' && method === 'GET') {
     const rows = (await db.prepare(`SELECT f.a, f.b, f.status, u.id AS oid, u.name, p.stats, p.updated, pr.t AS last
       FROM friends f JOIN users u ON u.id = CASE WHEN f.a = ?1 THEN f.b ELSE f.a END
@@ -822,7 +852,7 @@ async function handleApi(req, env, path) {
 
   // ---------- AKIŞ VE BİLDİRİM ----------
   if (path === '/api/feed' && method === 'GET') {   // arkadaş akışı: sen ve arkadaşların arasındaki maçlar ve bağışlar
-    const feed = await feedRows(db, FEED_SEL + ` WHERE f.kind IN ('duel','donate') AND (f.a IN (SELECT ?1 UNION SELECT CASE WHEN a = ?1 THEN b ELSE a END FROM friends WHERE status = 'ok' AND (a = ?1 OR b = ?1))
+    const feed = await feedRows(db, FEED_SEL + ` WHERE f.kind IN ('duel','donate','live') AND (f.a IN (SELECT ?1 UNION SELECT CASE WHEN a = ?1 THEN b ELSE a END FROM friends WHERE status = 'ok' AND (a = ?1 OR b = ?1))
       OR f.b IN (SELECT ?1 UNION SELECT CASE WHEN a = ?1 THEN b ELSE a END FROM friends WHERE status = 'ok' AND (a = ?1 OR b = ?1))) ORDER BY f.t DESC LIMIT 50`, user.id);
     return json({ feed });
   }
@@ -1057,6 +1087,7 @@ async function adminApi(req, env, db, path, method, me) {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (url.pathname === '/api/duel/ws') return duelWs(req, env, url);
     if (url.pathname.startsWith('/api/')) {
       try { return await handleApi(req, env, url.pathname); }
       catch (e) {
@@ -1069,3 +1100,111 @@ export default {
     return env.ASSETS.fetch(req);
   },
 };
+
+
+/* ---------- CANLI DÜELLO ODASI ----------
+   İki oyuncu aynı odaya WebSocket ile bağlanır. Oda iki destenin sunucudaki hallerini (pub tablosu: kayıtlı arena destesi ve kart seviyeleri)
+   ve ortak bir rastgele tohum gönderir; iki istemci savaşı aynı kurallarla, aynı sırayla oynar. Oda hamleleri karşı tarafa iletir,
+   her turdan sonra iki tarafın durum özetini karşılaştırır, kopmada 60 sn bekler, sonucu kaydeder. Ödül yok (dostluk düellosu). */
+async function duelWs(req, env, url) {
+  if (req.headers.get('upgrade') !== 'websocket') return new Response('websocket gerekli', { status: 426 });
+  const db = env.DB; await ensureSchema(db);
+  const tok = url.searchParams.get('tok') || '', id = url.searchParams.get('id') || '';
+  const user = await authUser(new Request('https://x/', { headers: { authorization: 'Bearer ' + tok } }), db);
+  if (!user) return new Response('oturum', { status: 401 });
+  const d = await db.prepare('SELECT * FROM live_duels WHERE id = ?').bind(id).first();
+  if (!d || (d.a !== user.id && d.b !== user.id) || !['acc', 'live', 'done'].includes(d.status)) return new Response('oda yok', { status: 404 });
+  const role = d.a === user.id ? 'a' : 'b';
+  const pub = await db.prepare('SELECT stats, deck FROM pub WHERE user_id = ?').bind(user.id).first();
+  const stats = pub ? JSON.parse(pub.stats || '{}') : {}, deck = pub ? cleanDeck(JSON.parse(pub.deck || '[]'), false) : [];   // Ezeli kartlar düelloda yok
+  const info = { uid: user.id, name: user.name, deck, lv: stats.lv || {}, av: stats.av || 0, lg: stats.lg || 0, did: id };
+  const stub = env.DUEL.get(env.DUEL.idFromName(id));
+  const h = new Headers(req.headers); h.set('x-role', role); h.set('x-info', encodeURIComponent(JSON.stringify(info)));
+  return stub.fetch(new Request(req.url, { headers: h }));
+}
+export class DuelRoom {
+  constructor(ctx, env) { this.ctx = ctx; this.env = env; }
+  async load() { return (await this.ctx.storage.get('st')) || { p: {}, log: [], seq: 0, h: {}, over: {}, done: null }; }
+  async save(st) { await this.ctx.storage.put('st', st); }
+  sock(role) { return this.ctx.getWebSockets(role)[0] || null; }
+  send(role, m) { for (const w of this.ctx.getWebSockets(role)) { try { w.send(JSON.stringify(m)); } catch (e) {} } }
+  both(m) { this.send('a', m); this.send('b', m); }
+  async fetch(req) {
+    const role = req.headers.get('x-role'), info = JSON.parse(decodeURIComponent(req.headers.get('x-info') || '{}'));
+    for (const w of this.ctx.getWebSockets(role)) { try { w.close(4000, 'yeni bağlantı'); } catch (e) {} }   // aynı oyuncunun eski bağlantısı kapanır
+    const pair = new WebSocketPair(), [c, sv] = Object.values(pair);
+    this.ctx.acceptWebSocket(sv, [role]);
+    const st = await this.load();
+    if (!st.p[role]) st.p[role] = info;
+    st.p[role].off = 0;
+    if (!st.start && st.p.a && st.p.b) {
+      const P = r => ({ name: st.p[r].name, deck: st.p[r].deck, lv: st.p[r].lv, av: st.p[r].av, lg: st.p[r].lg });
+      st.start = { seed: crypto.getRandomValues(new Uint32Array(1))[0], first: Math.random() < .5 ? 'a' : 'b', a: P('a'), b: P('b'), ts: Date.now() };
+      try { await this.env.DB.prepare("UPDATE live_duels SET status = 'live' WHERE id = ?").bind(info.did).run(); } catch (e) {}
+    }
+    await this.save(st);
+    if (st.start) {   // iki taraf da hazırsa ikisine de (kendi rolüyle) başlangıç gider; yeniden bağlanan tarafta istemci bunu "devam" olarak işler
+      for (const r of ['a', 'b']) this.send(r, { ...st.start, t: 'start', you: r, done: st.done });
+    }
+    else sv.send(JSON.stringify({ t: 'wait' }));
+    if (st.start && !this.ctx.getWebSockets(role === 'a' ? 'b' : 'a').length) sv.send(JSON.stringify({ t: 'opp_off' }));
+    return new Response(null, { status: 101, webSocket: c });
+  }
+  async webSocketMessage(ws, raw) {
+    const role = this.ctx.getTags(ws)[0], other = role === 'a' ? 'b' : 'a';
+    let m; try { m = JSON.parse(raw); } catch (e) { return; }
+    const st = await this.load();
+    if (m.t === 'ping') { try { ws.send('{"t":"pong"}'); } catch (e) {} return; }
+    if (st.done) { try { ws.send(JSON.stringify({ t: 'final', w: st.done })); } catch (e) {} return; }
+    if (m.t === 'mv' && st.start) {
+      st.seq++; const e = { s: st.seq, r: role, m: m.m }; st.log.push(e); if (st.log.length > 800) st.log.shift();
+      await this.save(st); this.send(other, { t: 'mv', s: e.s, m: e.m }); return;
+    }
+    if (m.t === 're') {   // yeniden bağlanan istemci kaçırdığı hamleleri ister
+      for (const e of st.log) if (e.r === other && e.s > (+m.s || 0)) { try { ws.send(JSON.stringify({ t: 'mv', s: e.s, m: e.m })); } catch (x) {} }
+      return;
+    }
+    if (m.t === 'h') {   // tur sonu durum özeti: iki taraf farklıysa savaş geçersiz
+      const n = String(m.n | 0); st.h[n] = st.h[n] || {}; st.h[n][role] = String(m.h).slice(0, 80);
+      const H = st.h[n]; if (H.a && H.b && H.a !== H.b) { await this.finish(st, 'x'); return; }
+      await this.save(st); return;
+    }
+    if (m.t === 'over') { st.over[role] = m.w === 'a' || m.w === 'b' ? m.w : 'x'; const o = st.over;
+      if (o.a && o.b) { await this.finish(st, o.a === o.b ? o.a : 'x'); return; }
+      if (!this.ctx.getWebSockets(other).length) { await this.finish(st, o[role]); return; }
+      await this.save(st); return; }
+    if (m.t === 'quit') { await this.finish(st, other); return; }
+  }
+  async webSocketClose(ws) {
+    const role = this.ctx.getTags(ws)[0], other = role === 'a' ? 'b' : 'a';
+    if (this.ctx.getWebSockets(role).some(w => w !== ws)) return;   // yerine yeni bağlantı geldi
+    const st = await this.load(); if (st.done) return;
+    if (st.p[role]) st.p[role].off = Date.now();
+    await this.save(st); this.send(other, { t: 'opp_off' });
+    await this.ctx.storage.setAlarm(Date.now() + 60e3);
+  }
+  async webSocketError(ws) { return this.webSocketClose(ws); }
+  async alarm() {
+    const st = await this.load(); if (st.done) return;
+    const now = Date.now(), gone = r => st.p[r] && st.p[r].off && now - st.p[r].off >= 55e3 && !this.ctx.getWebSockets(r).length;
+    if (!st.start) { if (gone('a') || gone('b')) await this.finish(st, 'x'); return; }
+    if (gone('a') && gone('b')) await this.finish(st, 'x');
+    else if (gone('a')) await this.finish(st, 'b');
+    else if (gone('b')) await this.finish(st, 'a');
+    else if (st.p.a.off || st.p.b.off) await this.ctx.storage.setAlarm(now + 10e3);
+  }
+  async finish(st, w) {
+    st.done = w; await this.save(st); this.both({ t: 'final', w });
+    const db = this.env.DB; if (!st.p.a || !st.p.b) return;
+    try {
+      const A = st.p.a, Bp = st.p.b, did = A.did, now = Date.now();
+      await db.prepare("UPDATE live_duels SET status = 'done', w = ? WHERE id = ?").bind(w === 'a' ? A.uid : w === 'b' ? Bp.uid : 0, did).run();
+      if (w === 'a' || w === 'b') {
+        const W = w === 'a' ? A : Bp, L = w === 'a' ? Bp : A;
+        await db.batch([db.prepare('INSERT INTO match_log (user_id, t, mode, opp, win, dt) VALUES (?, ?, ?, ?, ?, 0)').bind(W.uid, now, 'live', L.name, 1),
+          db.prepare('INSERT INTO match_log (user_id, t, mode, opp, win, dt) VALUES (?, ?, ?, ?, ?, 0)').bind(L.uid, now, 'live', W.name, 0),
+          db.prepare('INSERT INTO feed (clan_id, kind, a, b, card, win, t) VALUES (NULL, ?, ?, ?, NULL, 1, ?)').bind('live', W.uid, L.uid, now)]);
+      }
+    } catch (e) { console.warn('duel finish', e && e.message); }
+  }
+}

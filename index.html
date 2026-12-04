@@ -1463,6 +1463,7 @@ body.nui .frp{animation:popin .25s ease}
 .nmn.lock .nmf{filter:grayscale(1) brightness(.5)}.nmn.lock .nmst{opacity:.5}
 .nmst{display:inline-flex;gap:1px;font-size:11px;line-height:1}.nmst i{font-style:normal;color:#ffffff30}.nmst i.on{color:#ffd76a;text-shadow:0 0 6px #ffb300}
 .nmst.big{font-size:34px;gap:6px}.nmend{display:flex;flex-direction:column;align-items:center;gap:4px;margin:4px 0 8px}.nmend small{color:#d8dee4;font-size:12px}
+.lvinv{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:#000a;padding:16px}.lvinv .fp{max-width:360px;width:100%}
 </style>
 
 </head>
@@ -2158,7 +2159,10 @@ function spreadPoi(X,side){const bd=X[side].board,out=[];
   bd.forEach((f,i)=>{if(!f||f.hp>0||!(f.poiT>0)||f.poiS)return;const v=f.poi;f.poi=0;f.poiT=0;
     const nb=[i-1,i+1].filter(j=>bd[j]&&bd[j].hp>0).sort((a,b)=>(bd[a].poiT>0)-(bd[b].poiT>0))[0];
     if(nb!=null){const t=bd[nb];t.poi=Math.max(t.poiT>0?t.poi:0,v);t.poiT=2;t.poiS=1;out.push(nb)}});return out}
-function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+// canlı düelloda iki telefon aynı rastgele sırayı kullanır (ortak tohum); diğer modlarda Math.random
+let RNG=null;const rnd01=()=>RNG?RNG():Math.random();
+function mulberry32(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd01()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const ptsOf=c=>c.ez?8:c.ex?7:BAT.pts[c.r];
 const isS=k=>typeof k==='string';
 const maxCopy=c=>c.r>=3?1:Math.min(2,owned(c.id));
@@ -2431,7 +2435,7 @@ function coreTurn(X,s){
   const bd=X[s].board,ev={charged:chargeStep(X,s),cleanse:[],dot:[],heal:[],spread:[],poison:[]};
   const ob0=X[s==='me'?'foe':'me'].board;[...bd,...ob0].forEach(f=>{if(f&&f.frz>0)f.frz--});bd.forEach(f=>{if(f&&f.mute>0)f.mute--});   // Boşgöz dondurması / Ezelhan susturması süreleri
   const lp=Math.max(0,...bd.filter(f=>f&&f.hp>0&&f.c.el==='light'&&!(f.mute>0)).map(f=>tv(f.c,LIP)));
-  if(lp)bd.forEach((f,i)=>{if(!f||f.hp<=0)return;let n=0;const r=()=>Math.random()*100<lp;
+  if(lp)bd.forEach((f,i)=>{if(!f||f.hp<=0)return;let n=0;const r=()=>rnd01()*100<lp;
     if(f.burn&&r()){f.burn=0;n++}if(f.poiT>0&&r()){f.poi=0;f.poiT=0;n++}if(f.bldT>0&&r()){f.bld=0;f.bldT=0;n++}if(f.ampT>0&&r()){f.amp=1;f.ampT=0;n++}if(n)ev.cleanse.push(i)});
   bd.forEach((f,i)=>{if(f&&f.hp>0&&(f.st==='light'||(s==='foe'&&X.st&&X.st.nmk==='pure'))&&lightClean(f))ev.cleanse.push(i)});   // Kâbus · Kutsal Kalkan
   if(s==='foe'&&X.st&&X.st.nmk==='regen')bd.forEach((f,i)=>{if(f&&f.hp>0&&f.hp<mx(f)){const g=Math.min(15,mx(f)-f.hp);f.hp+=g;ev.heal.push([i,g])}});   // Kâbus · Gelgit
@@ -2446,7 +2450,7 @@ function coreTurn(X,s){
   bd.forEach(f=>{if(f&&f.ampT>0&&--f.ampT<=0)f.amp=1});
   // Ezeli Boşgöz: her tur rakibin bir kartını dondurur (o kartın sahibinin sırasında saldıramaz)
   ev.drain=[];ev.frz=[];const ob=ob0;
-  bd.forEach(f=>{if(!f||f.hp<=0||f.c.exa!=='void')return;const L=ob.map((t,k)=>t&&t.hp>0&&!(t.frz>0)?k:-1).filter(k=>k>=0);if(!L.length)return;const k=L[Math.floor(Math.random()*L.length)];ob[k].frz=2;ev.frz.push(k)});
+  bd.forEach(f=>{if(!f||f.hp<=0||f.c.exa!=='void')return;const L=ob.map((t,k)=>t&&t.hp>0&&!(t.frz>0)?k:-1).filter(k=>k>=0);if(!L.length)return;const k=L[Math.floor(rnd01()*L.length)];ob[k].frz=2;ev.frz.push(k)});
   return ev;
 }
 // savaş alanı etkileri (rules.js FLD)
@@ -2458,7 +2462,7 @@ const fldDef=(X,d)=>fk(X)==='stone'?Math.round(d*.85):d;
 // tek saldırı: hasar + efekt + destekler; olayları döndürür (arayüz ve simülasyon aynı kodu kullanır)
 function coreHit(X,s,ai,ti){
   const o=s==='me'?'foe':'me',A=X[s].board[ai],D=X[o].board[ti],at=curAtk(A),ev={side:[]};
-  let base=atkOf(A);if(at.fx==='coin'){ev.coin=Math.random()<.5;if(ev.coin)base+=FXV.coin}
+  let base=atkOf(A);if(at.fx==='coin'){ev.coin=rnd01()<.5;if(ev.coin)base+=FXV.coin}
   if(X.awr==='tboost'&&A.c.el===X.awEl)base=Math.round(base*1.2);   // haftalık kural
   base=fldAtk(X,A,base);
   if(kwX(X,A)==='bag'){const n=X[s].board.filter(f=>f&&f!==A&&f.hp>0).length;if(n){base=Math.round(base*(1+.12*n));ev.bag=1}}
@@ -2467,7 +2471,7 @@ function coreHit(X,s,ai,ti){
   if(D.shield>0&&r.d>0){D.shield=0;r.d=Math.round(r.d/2/5)*5;ev.d=r.d;ev.shield=1}   // Kalkan
   const full=D.hp>=mx(D);D.hp=Math.max(0,D.hp-r.d);
   if(kwX(X,A)==='sessiz'&&D.hp>0&&!D.c.ez&&r.d>0){D.mute=Math.max(D.mute||0,2);if(D.ch&&D.c.atks[1]){D.ch=false;ev.unch=1}ev.mute=1}
-  if(D.hp<=0&&kwX(X,D)==='sonnefes'){const al=X[s].board.map((f,k)=>f&&f.hp>0?k:-1).filter(k=>k>=0);if(al.length){const k=al[Math.floor(Math.random()*al.length)];X[s].board[k].hp=Math.max(0,X[s].board[k].hp-40);ev.sn=k}}if(A.feda&&full&&D.hp<=0)D.ko2=1;A.ch=false;A.didAtk=true;
+  if(D.hp<=0&&kwX(X,D)==='sonnefes'){const al=X[s].board.map((f,k)=>f&&f.hp>0?k:-1).filter(k=>k>=0);if(al.length){const k=al[Math.floor(rnd01()*al.length)];X[s].board[k].hp=Math.max(0,X[s].board[k].hp-40);ev.sn=k}}if(A.feda&&full&&D.hp<=0)D.ko2=1;A.ch=false;A.didAtk=true;
   if(D.hp<=0&&D.c.exa==='stand'&&!D.stood){D.hp=D.c.ez?100:Math.round(mx(D)/2);D.stood=1;ev.stood=1;D.ko2=0}
   if(D.hp<=0&&D.st==='light'&&!D.lst){D.hp=1;D.lst=1;ev.lst=1;D.ko2=0}   // Işık Kristali: bir kez 1 canla ayakta
   if(A.st==='fire'&&D.hp>0&&r.k!=='i'){D.burn=Math.max(D.burn||0,2);ev.burned=1}   // Ateş Taşı: yakar
@@ -2475,7 +2479,7 @@ function coreHit(X,s,ai,ti){
   if(fk(X)==='miasma'&&D.hp>0&&D.c.el!=='poison'&&!ev.shield){D.poi=Math.max(D.poiT>0?D.poi:0,10);D.poiT=Math.max(D.poiT||0,2);ev.mias=1}   // Savaş alanı: Zehirli Sis
   if(A.c.exa==='devour'&&D.hp>0&&!D.c.ez){D.mute=2;ev.mute=1}
   if(A.c.exa==='leech'&&r.d>0){const g=Math.max(0,Math.min(Math.round(r.d/2/5)*5,mx(A)-A.hp));A.hp+=g;ev.leech=g;if(D.hp<=0){A.max=mx(A)+50;A.hp+=50;ev.leech+=50;ev.leechUp=1}}   // Ezeli Kanemici
-  if(A.c.exa==='mill'&&at.name===A.c.atks[1].name&&X[o].hand&&X[o].hand.length){const j=Math.floor(Math.random()*X[o].hand.length);X[o].deck.push(X[o].hand.splice(j,1)[0]);ev.mill=1}   // Zamanyiyen: Son Saat
+  if(A.c.exa==='mill'&&at.name===A.c.atks[1].name&&X[o].hand&&X[o].hand.length){const j=Math.floor(rnd01()*X[o].hand.length);X[o].deck.push(X[o].hand.splice(j,1)[0]);ev.mill=1}   // Zamanyiyen: Son Saat
   if(at.fx==='splash')X[o].board.forEach((f,i)=>{if(f&&i!==ti&&rel(A.c.el,f.c.el)!=='i'){f.hp=Math.max(0,f.hp-FXV.splash);ev.side.push(i)}});
   if(at.fx==='heal'){A.hp=Math.min(mx(A),A.hp+FXV.heal);ev.heal=1}
   if(at.fx==='recoil'){A.hp=Math.max(0,A.hp-FXV.recoil);ev.recoil=1}
@@ -2486,7 +2490,7 @@ function coreHit(X,s,ai,ti){
       if(el==='poison'){const pv=v+(A.st==='poison'?10:0);D.poi=Math.max(D.poiT>0?D.poi:0,pv);D.poiT=A.st==='poison'?3:2;D.poiS=0;ev.poi=pv}
       if(el==='metal'){D.bld=Math.max(D.bldT>0?D.bld:0,v);D.bldT=2;ev.bld=v}
       if(el==='shadow'){const m=tv(A.c,SHM)+(A.st==='shadow'?.25:0);D.amp=Math.max(D.ampT>0?D.amp:1,m);D.ampT=2;ev.amp=m}}}
-  if(el==='air'&&A.hp>0&&Math.random()*100<tv(A.c,AIRP)+(A.st==='air'?20:0)){let t=D.hp>0?ti:X[o].board.findIndex(f=>f&&f.hp>0);
+  if(el==='air'&&A.hp>0&&rnd01()*100<tv(A.c,AIRP)+(A.st==='air'?20:0)){let t=D.hp>0?ti:X[o].board.findIndex(f=>f&&f.hp>0);
     if(t>=0){const T=X[o].board[t],r2=calc(A,T,X[s].board,X[o].board,atkOf(A));T.hp=Math.max(0,T.hp-r2.d);ev.dbl={ti:t,d:r2.d}}}
   ev.spread=spreadPoi(X,o);ev.fsd=ev.fs.reduce((a,x)=>a+x[1],0);
   [...X.me.board,...X.foe.board].forEach(f=>{if(f&&f.st==='light')lightClean(f)});if(X.st&&X.st.nmk==='pure')X.foe.board.forEach(f=>{if(f)lightClean(f)});   // Işık Kristali: kötü etki tutmaz
@@ -2622,7 +2626,7 @@ function tutArenaIntro(go){const d=document.createElement('div');d.className='tu
   <button class="btn" id="tutgo">Anladım, başlayalım</button></div>`;
   document.body.appendChild(d);d.querySelector('#tutgo').onclick=()=>{d.remove();go()}}
 const clockLeft=()=>!B||!B.t0?BAT.time:Math.max(0,BAT.time-((B.tEnd||Date.now())-B.t0)/1000);
-const clockTxt=()=>{const l=Math.ceil(clockLeft());return `${Math.floor(l/60)}:${String(l%60).padStart(2,'0')}`};
+const clockTxt=()=>{if(B&&B.live)return '⚔️ Canlı';const l=Math.ceil(clockLeft());return `${Math.floor(l/60)}:${String(l%60).padStart(2,'0')}`};
 // otomatik hamle: oyuncu 15 sn hamle yapmazsa ya da Otomatik açıksa, sıra oyuncudayken yapay zekâ oyuncunun yerine oynar
 const IDLE_MS=15000;
 function autoDue(){if(!B||B.over||B.busy||B.turn!=='me'||B.tut)return false;const idle=Date.now()-(B.lastAct||Date.now());return B.auto?idle>1300:idle>=IDLE_MS}   // otomatik mod: hamleler arası 1,3 sn (izlenebilsin)
@@ -2632,12 +2636,12 @@ async function autoMove(){if(!autoDue()&&!(B&&B.auto&&!B.busy&&!B.over&&B.turn==
   if(!B||B.over)return;
   if(!B.supUsed){const ms=pickSup(B,'me',false);if(ms){await supAnim('me',ms.j,ms.i);if(!B||B.over)return}}
   let best=null;B.me.board.forEach((a,ai)=>{if(!a||a.frz>0||(B.lock&&a.c.el!==B.lock))return;B.foe.board.forEach((d,di)=>{if(!d||!tauntOk(B,'foe',di))return;const sc=aiScore(a,d,B.me.board,B.foe.board);if(!best||sc>best.sc)best={sc,ai,di}})});
-  if(best){if(await strike('me',best.ai,best.di))return}else{B.log='Saldıracak yaratık yok, sıra geçti';renderBattle();await wait(500)}
+  if(best){if(await strike('me',best.ai,best.di))return}else{B.log='Saldıracak yaratık yok, sıra geçti';liveTx({t:'ps'});renderBattle();await wait(500)}
   if(!B||B.over)return;await foeMove()}
 function clockTick(){if(!B||B.over){if(B&&B.iv)clearInterval(B.iv);return}
   if(autoDue())autoMove();
   else if(!B.auto&&B.turn==='me'&&!B.busy&&!B.tut){const left=Math.ceil((IDLE_MS-(Date.now()-(B.lastAct||Date.now())))/1000),lg=document.querySelector('.b2idle');
-    if(left<=5&&left>0){if(lg)lg.textContent=`${left} sn içinde hamle yapmazsan otomatik oynanacak`;else{const m=document.querySelector('.b2log');if(m)m.insertAdjacentHTML('afterend',`<div class="b2idle">${left} sn içinde hamle yapmazsan otomatik oynanacak</div>`)}}}const c=$('#clk');if(c){c.textContent=clockTxt();c.classList.toggle('low',clockLeft()<=15)}if(clockLeft()<=0)timeUp()}
+    if(left<=5&&left>0){if(lg)lg.textContent=`${left} sn içinde hamle yapmazsan otomatik oynanacak`;else{const m=document.querySelector('.b2log');if(m)m.insertAdjacentHTML('afterend',`<div class="b2idle">${left} sn içinde hamle yapmazsan otomatik oynanacak</div>`)}}}const c=$('#clk');if(c){c.textContent=clockTxt();c.classList.toggle('low',clockLeft()<=15)}if(clockLeft()<=0&&!B.live)timeUp()}
 function timeUp(){if(!B||B.over)return;
   // süre tam bir vuruşun ortasında biterse, yenilmiş ama henüz sahadan kalkmamış yaratıkların canını da say
   const pend=sd=>B[sd].board.reduce((t,f)=>t+(f&&f.hp<=0?koL(f.c):0),0);
@@ -2687,20 +2691,22 @@ function renderBattle(){if(!B)return;document.body.dataset.fld=B.fld?B.fld.k:'';
    <div class="b2top foe"><div class="lv" data-lv="foe">${B.cb?'<b class="cbtag">KLAN BOSS\'U</b>':hearts(fo.lives)}</div><b>${B.fr?escH(B.fr.name).toLocaleUpperCase('tr'):'RAKİP'}</b>${auraChips(fo.board)}<div class="b2pile"><img src="img/back.webp" alt=""><span>${fo.deck.length}</span></div></div>
    <div class="b2fh">${fo.hand.map(x=>`<img src="img/back.webp" alt="">`).join('')}</div>
    <div class="b2row foe${B.cb?' cbrow':''}">${B.cb?bk(fo.board[1],'foe',1):fo.board.map((f,i)=>bk(f,'foe',i)).join('')}</div>
-   <div class="b2mid"><div class="b2bar ${B.turn}${B.over?' end':''}"><span class="b2t">${TI(t)}</span><span class="b2clk${clockLeft()<=15&&!B.over?' low':''}" id="clk">${clockTxt()}</span></div>${B.fld?`<button class="b2fld" id="bfld" style="--fc:${AUC[B.fld.el]}"><img src="${FLDI(B.fld)}" alt="">${B.fld.n}</button>`:''}<div class="b2log"><span>${info}</span></div>${pass?'<button class="btn alt b2pass" id="bpass">Pas geç</button>':''}${!B.over&&!B.tut&&!B.pz?`<button class="b2auto${B.auto?' on':''}" id="bauto"><img src="img/ic/auto.webp" alt="">Otomatik${B.auto?' · açık':''}</button>`:''}</div>
+   <div class="b2mid"><div class="b2bar ${B.turn}${B.over?' end':''}"><span class="b2t">${TI(t)}</span><span class="b2clk${clockLeft()<=15&&!B.over?' low':''}" id="clk">${clockTxt()}</span></div>${B.fld?`<button class="b2fld" id="bfld" style="--fc:${AUC[B.fld.el]}"><img src="${FLDI(B.fld)}" alt="">${B.fld.n}</button>`:''}<div class="b2log"><span>${info}</span></div>${pass?'<button class="btn alt b2pass" id="bpass">Pas geç</button>':''}${B.live&&!B.over?'<button class="b2auto" id="bresign">🏳️ Pes et</button>':''}${B.live&&B.live.off&&!B.over?'<div class="b2idle">Rakibin bağlantısı koptu · 60 sn bekleniyor…</div>':''}${!B.over&&!B.tut&&!B.pz&&!B.live?`<button class="b2auto${B.auto?' on':''}" id="bauto"><img src="img/ic/auto.webp" alt="">Otomatik${B.auto?' · açık':''}</button>`:''}</div>
    <div class="b2row me">${me.board.map((f,i)=>bk(f,'me',i)).join('')}</div>
    <div class="b2top me"><div class="lv" data-lv="me">${hearts(me.lives)}</div><b>SEN</b>${auraChips(me.board)}<div class="b2pile"><img src="img/back.webp" alt=""><span>${me.deck.length}</span></div></div>
    <div class="b2hand" id="b2hand">${(P=>me.hand.map((x,j)=>hk(x,j,P(j))).join(''))(handPos(me.hand.length))}</div>
-   ${B.over&&B.pz?pzEnd():B.over&&B.dr?drEnd():B.over&&B.cb?cbEnd():B.over&&B.tw?towerEnd():B.over&&B.adv!=null&&B.adv>=NM0?nmEnd():B.over&&B.adv!=null?`<div class="endb ${B.win?'w':'l'}"><div class="ent">${B.win?(B.first?'Bölüm geçildi!':'Zafer!'):'Yenilgi'}</div>${B.why?`<small class="ewhy">${B.why}</small>`:''}<div class="enr"><span><img src="img/ic/gold.webp" alt="">+${B.g}</span>${B.du?`<span><img src="img/ic/dust.webp" alt="">+${B.du}</span>`:''}${B.pk?`<span><img src="img/ic/pack.webp" alt="">+${B.pk}</span>`:''}${B.sup?`<span><img src="${supArt(B.sup)}" alt="" style="border-radius:4px">+1 ${SUPN[B.sup]}</span>`:''}</div>${B.first&&B.adv>=100?`<div class="lgup"><b>Kadim kart açıldı!</b><small>${BY[EXC[B.adv-100].base].name} kartını koleksiyondan uyandırabilirsin</small></div>`:''}${B.first&&B.adv<100&&B.adv+1<ADV_N&&B.adv%ADV_P===ADV_P-1?`<div class="lgup"><b>Yeni bölge açıldı!</b><small>${ADV_CH[(B.adv+1)/ADV_P][1]}</small></div>`:''}${B.first&&B.adv<100&&B.adv+1>=ADV_N?`<div class="lgup"><b>Macera tamamlandı!</b></div>`:''}${B.win&&B.adv<100&&B.adv+1<ADV_N?`<button class="btn" id="anext">Sonraki bölüm</button>`:`<button class="btn" id="aretry">Tekrar dene</button>`}<button class="btn alt" id="amap">Haritaya dön</button></div>`:B.over&&B.fr?`<div class="endb ${B.win?'w':'l'}"><div class="ent">${B.win?'Zafer!':'Yenilgi'}</div><small class="ewhy">Dostluk maçı · ${escH(B.fr.name)} destesine karşı<br>Kupa ve altın değişmez. Sonucu ${escH(B.fr.name)} de görecek.</small><button class="btn" id="fagain">Tekrar savaş</button><button class="btn alt" id="fleave">Arkadaşlara dön</button></div>`:B.over?`<div class="endb ${B.win?'w':'l'}"><div class="ent">${B.win?'Zafer!':'Yenilgi'}</div>${B.why?`<small class="ewhy">${B.why}</small>`:''}<div class="enr"><span><img src="img/ic/gold.webp" alt="">+${B.g}</span>${B.sp?'':`<span>${trophyIcon()}${B.dt>=0?'+':''}${B.dt}</span>`}</div>${B.sp?`<div class="ensb off">${B.sp==='kw'?'Yetenek Arenası':'Özel Kural'} maçı · kupa ve sezon puanı değişmez</div>`:''}${B.sb?`<div class="ensb">${flameSvg()}${B.sb.n} galibiyet serisi · +${B.sb.tr} kupa, +${B.sb.g} altın dahil</div>`:''}${B.lost>=2?`<div class="ensb off">${B.lost} galibiyetlik seri bitti</div>`:''}${B.chest?`<div class="ench">${chestSvg()}<b>Zafer sandığı kazandın!</b><small>Arena ekranından aç</small></div>`:B.win?!B.sp&&`<div class="ensb">Sandığa ${CHEST.need-(S.chest||0)} galibiyet kaldı</div>`:''}${B.lg1>B.lg0?`<div class="lgup">${lgBadge(B.lg1,1)}<b>${LEAGUES[B.lg1].n} Ligi!</b>${B.reward?`<small>+${B.reward} ücretsiz paket</small>`:''}</div>`:''}<div class="lgline">${lgBadge(B.lg1)}${LEAGUES[B.lg1].n} · ${S.trophy} kupa</div>${B.tutEnd?`<div class="tend"><b>Öğretici tamamlandı!</b><small>Hediye: +1 ücretsiz paket. Şimdi paket aç, koleksiyonunu tamamla, liglerde yüksel.</small></div>`:''}<button class="btn" id="again">Tekrar savaş</button><button class="btn alt" id="leave">Arenadan çık</button></div>`:''}
+   ${B.over&&B.live?liveEndBox():B.over&&B.pz?pzEnd():B.over&&B.dr?drEnd():B.over&&B.cb?cbEnd():B.over&&B.tw?towerEnd():B.over&&B.adv!=null&&B.adv>=NM0?nmEnd():B.over&&B.adv!=null?`<div class="endb ${B.win?'w':'l'}"><div class="ent">${B.win?(B.first?'Bölüm geçildi!':'Zafer!'):'Yenilgi'}</div>${B.why?`<small class="ewhy">${B.why}</small>`:''}<div class="enr"><span><img src="img/ic/gold.webp" alt="">+${B.g}</span>${B.du?`<span><img src="img/ic/dust.webp" alt="">+${B.du}</span>`:''}${B.pk?`<span><img src="img/ic/pack.webp" alt="">+${B.pk}</span>`:''}${B.sup?`<span><img src="${supArt(B.sup)}" alt="" style="border-radius:4px">+1 ${SUPN[B.sup]}</span>`:''}</div>${B.first&&B.adv>=100?`<div class="lgup"><b>Kadim kart açıldı!</b><small>${BY[EXC[B.adv-100].base].name} kartını koleksiyondan uyandırabilirsin</small></div>`:''}${B.first&&B.adv<100&&B.adv+1<ADV_N&&B.adv%ADV_P===ADV_P-1?`<div class="lgup"><b>Yeni bölge açıldı!</b><small>${ADV_CH[(B.adv+1)/ADV_P][1]}</small></div>`:''}${B.first&&B.adv<100&&B.adv+1>=ADV_N?`<div class="lgup"><b>Macera tamamlandı!</b></div>`:''}${B.win&&B.adv<100&&B.adv+1<ADV_N?`<button class="btn" id="anext">Sonraki bölüm</button>`:`<button class="btn" id="aretry">Tekrar dene</button>`}<button class="btn alt" id="amap">Haritaya dön</button></div>`:B.over&&B.fr?`<div class="endb ${B.win?'w':'l'}"><div class="ent">${B.win?'Zafer!':'Yenilgi'}</div><small class="ewhy">Dostluk maçı · ${escH(B.fr.name)} destesine karşı<br>Kupa ve altın değişmez. Sonucu ${escH(B.fr.name)} de görecek.</small><button class="btn" id="fagain">Tekrar savaş</button><button class="btn alt" id="fleave">Arkadaşlara dön</button></div>`:B.over?`<div class="endb ${B.win?'w':'l'}"><div class="ent">${B.win?'Zafer!':'Yenilgi'}</div>${B.why?`<small class="ewhy">${B.why}</small>`:''}<div class="enr"><span><img src="img/ic/gold.webp" alt="">+${B.g}</span>${B.sp?'':`<span>${trophyIcon()}${B.dt>=0?'+':''}${B.dt}</span>`}</div>${B.sp?`<div class="ensb off">${B.sp==='kw'?'Yetenek Arenası':'Özel Kural'} maçı · kupa ve sezon puanı değişmez</div>`:''}${B.sb?`<div class="ensb">${flameSvg()}${B.sb.n} galibiyet serisi · +${B.sb.tr} kupa, +${B.sb.g} altın dahil</div>`:''}${B.lost>=2?`<div class="ensb off">${B.lost} galibiyetlik seri bitti</div>`:''}${B.chest?`<div class="ench">${chestSvg()}<b>Zafer sandığı kazandın!</b><small>Arena ekranından aç</small></div>`:B.win?!B.sp&&`<div class="ensb">Sandığa ${CHEST.need-(S.chest||0)} galibiyet kaldı</div>`:''}${B.lg1>B.lg0?`<div class="lgup">${lgBadge(B.lg1,1)}<b>${LEAGUES[B.lg1].n} Ligi!</b>${B.reward?`<small>+${B.reward} ücretsiz paket</small>`:''}</div>`:''}<div class="lgline">${lgBadge(B.lg1)}${LEAGUES[B.lg1].n} · ${S.trophy} kupa</div>${B.tutEnd?`<div class="tend"><b>Öğretici tamamlandı!</b><small>Hediye: +1 ücretsiz paket. Şimdi paket aç, koleksiyonunu tamamla, liglerde yüksel.</small></div>`:''}<button class="btn" id="again">Tekrar savaş</button><button class="btn alt" id="leave">Arenadan çık</button></div>`:''}
   </div>`;
   document.querySelectorAll('.bk[data-s]').forEach(el=>el.onpointerdown=e=>{if(e.button>0)return;tap(el.dataset.s,+el.dataset.i)});
   document.querySelectorAll('.hk').forEach(el=>el.onpointerdown=e=>{if(e.button>0)return;tapHand(+el.dataset.h)});
   {const h=$('#b2hand');if(h&&h.clientWidth&&h.clientWidth!==handW){handW=h.clientWidth;const P=handPos(h.children.length);[...h.children].forEach((e,k)=>{const m=P(k).match(/left:([\d.]+)px;--rot:([-\d.]+)deg/);e.style.left=m[1]+'px';e.style.setProperty('--rot',m[2]+'deg')})}}
-  {const bp=$('#bpass');if(bp)bp.onclick=async()=>{if(!B||B.busy)return;B.busy=true;B.log='Pas geçtin';await foeMove()};
+  {const bp=$('#bpass');if(bp)bp.onclick=async()=>{if(!B||B.busy)return;B.busy=true;B.log='Pas geçtin';liveTx({t:'ps'});await foeMove()};
+  const brs=$('#bresign');if(brs)brs.onclick=()=>{if(B&&B.live&&!B.over&&confirm('Pes etmek istediğine emin misin? Düelloyu kaybedersin.'))liveResign()};
   const bf=$('#bfld');if(bf)bf.onclick=()=>toast(`Savaş alanı · ${B.fld.n}: ${B.fld.d}`);
   const ba=$('#bauto');if(ba)ba.onclick=()=>{if(!B)return;B.auto=!B.auto;try{localStorage.setItem('mr.auto',B.auto?'1':'')}catch(e){}B.lastAct=Date.now();renderBattle();if(B.auto&&autoDue())autoMove()}}
   if(B.justCharged&&B.justCharged.length){const l=B.justCharged;B.justCharged=null;setTimeout(()=>l.forEach(u=>{const el=document.querySelector(`.bk[data-u="${u}"]`);if(el)el.classList.add('chpop')}),60)}
   const a=$('#again');if(a)a.onclick=()=>{B=null;startBattle()};
+  {const lx=$('#lvexit');if(lx)lx.onclick=()=>{liveClose();B=null;document.body.classList.remove('inb');tab='arena';render()};const la=$('#lvagain');if(la)la.onclick=()=>{const n=B.fr.name;liveClose();B=null;document.body.classList.remove('inb');render();liveInvite(n)}}
   {const fa=$('#fagain');if(fa)fa.onclick=()=>{const fr=B.fr;B=null;startBattle(undefined,fr)};
    const fl=$('#fleave');if(fl)fl.onclick=()=>{B=null;document.body.classList.remove('inb');renderArena();scrollTo(0,0);openFriends()}}
   {const pr=$('#pzre');if(pr)pr.onclick=()=>startPuzzle();const po=$('#pzout');if(po)po.onclick=()=>{B=null;document.body.classList.remove('inb');tab='pack';render();scrollTo(0,0)}}
@@ -2719,7 +2725,7 @@ async function flyTo(fromEl,toEl,html,dur=480){if(!toEl)return;const b=toEl.getB
   await d.animate([{transform:'none'},{transform:`translate(${b.left+b.width/2-a.left-a.width/2}px,${b.top+b.height/2-a.top-a.height/2}px) scale(${b.width/a.width})`}],{duration:dur,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'}).finished.catch(()=>{});d.remove()}
 // (eski Seri 2 kart arkası kaldırıldı: bütün kartlar aynı arkayı kullanır)
 const backHtml='<img src="img/back.webp" alt="" style="width:100%;height:100%;border-radius:6px;object-fit:cover">';
-async function placeAnim(s,j,i){const src=s==='me'?document.querySelector(`.hk[data-h="${j}"]`):document.querySelector('.b2fh img'),x=B[s].hand[j];
+async function placeAnim(s,j,i){if(s==='me')liveTx({t:'pl',j,i});const src=s==='me'?document.querySelector(`.hk[data-h="${j}"]`):document.querySelector('.b2fh img'),x=B[s].hand[j];
   const pk=auraKeys(B[s].board);B.log=`${s==='me'?'Sen':'Rakip'}: <b>${x.c.name}</b> sahaya çıktı`;
   await flyTo(src,elOf(s,i),s==='me'?src.outerHTML.replace('class="hk','class="hk fl'):backHtml);if(!B||B.over)return;
   const pf=placeX(B,s,j,i);if(s==='me'&&B.tut&&B.tstep===0)B.tstep=1;renderBattle();const e=elOf(s,i);if(e)e.classList.add('drawn');SFX.flip();newCardFx(s);
@@ -2730,7 +2736,7 @@ function supShow(k,who,tgt){return new Promise(res=>{const d=document.createElem
   d.innerHTML=`<div class="sshc">${supCard(k,{w:'min(42vw,170px)'})}</div><b class="ssht">${who}: ${SUPN[k]||'Destek'}</b>${tgt?`<small class="sshs">→ ${escH(tgt)}</small>`:''}`;
   document.body.appendChild(d);try{SFX.flip()}catch(e){}
   setTimeout(()=>{d.classList.add('out');setTimeout(()=>{d.remove();res()},280)},1500)})}
-async function supAnim(s,j,i,r){const src=s==='me'?document.querySelector(`.hk[data-h="${j}"]`):document.querySelector('.b2fh img'),x=B[s].hand[j],f=B[s].board[i],who=s==='me'?'Sen':'Rakip';
+async function supAnim(s,j,i,r){if(s==='me')liveTx({t:'sp',j,i,r});const src=s==='me'?document.querySelector(`.hk[data-h="${j}"]`):document.querySelector('.b2fh img'),x=B[s].hand[j],f=B[s].board[i],who=s==='me'?'Sen':'Rakip';
   B.log=x.k==='feda'?`${who}: <b>Feda</b> → ${f.c.name} kendini feda ediyor!`:x.k==='bedel'?`${who}: <b>Bedel</b> → ${f.c.name} · güç +%50, can −%50`:x.k==='will'?`${who}: <b>İrade</b> → ${s==='me'?'rakip':'sen'} bir tur oynayamayacak!`:x.k==='evo'?`${who}: <b>Evrim Taşı</b> → ${f.c.name} evrimleşiyor!`:`${who}: <b>${SUPN[x.k]}</b> → ${f.c.name} · +30 can, +10 hasar`;
   if(s==='foe'){renderBattle()}
   if(s==='foe'){const t0=Date.now();await supShow(x.k,who,f&&f.c?f.c.name:'');if(!B||B.over)return;if(B.t0)B.t0+=Date.now()-t0}   // sadece rakibin destek kartı ortada gösterilir   // gösterim süresi savaş saatinden düşmez
@@ -2781,14 +2787,14 @@ function endCount(){if(!B||!B.over||B.cntD)return;B.cntD=1;const box=document.qu
      .finished.then(()=>{c.remove();if(k===6){tg.animate([{transform:'scale(1.25)'},{transform:'none'}],{duration:250});try{SFX.coins()}catch(e){}}}).catch(()=>c.remove())}}}
 function turnBan(s){if(!B||B.over||B.pz)return;document.querySelectorAll('.tban').forEach(x=>x.remove());const d=document.createElement('div');d.className='tban '+s;d.textContent=s==='me'?'SIRAN':(B.cb?'BOSS SALDIRIYOR':'RAKİBİN SIRASI');document.body.appendChild(d);setTimeout(()=>d.remove(),1000)}
 function meTurnSetup(){turnBan('me');B.turn='me';B.sel=null;B.selH=null;B.supUsed=false;B.lastAct=Date.now()}
-async function meTurn(first){if(!B||B.over)return;meTurnSetup();B.busy=true;
+async function meTurn(first){if(!B||B.over)return;meTurnSetup();B.busy=true;liveHash();
   B.lock=null;if(B.skip&&B.skip.me){B.skip.me=0;B.skipX=1;
     if(B.me.board.some(f=>f&&f.c.el==='light')){B.lock='light';B.supUsed=true;B.log='İrade: bu tur sadece Işık yaratığınla saldırabilirsin';renderBattle()}
     else{B.log='İrade: bu turu oynayamıyorsun';renderBattle();await wait(1300);if(B&&!B.over)await foeMove();return}}
   else B.skipX=0;
   if(first)B.justCharged=chargeStep(B,'me');else if(await beginTurn('me'))return;
   if(!B||B.over)return;if(rescue(B,'me')){B.log='Elinde yaratık kalmadı · bir destek kartın desteye döndü, yerine yaratık geldi';renderBattle();const h=document.querySelector('#b2hand .hk:last-child');if(h)h.classList.add('newk')}
-  if(!B.tut&&!B.pz&&!coachSeen().glow&&B.me.board.some(f=>f&&f.ch&&f.c.atks[1])){coachMark('glow');const f=B.me.board.find(x=>x&&x.ch&&x.c.atks[1]),t0=Date.now();await wait(350);
+  if(!B.tut&&!B.pz&&!B.live&&!coachSeen().glow&&B.me.board.some(f=>f&&f.ch&&f.c.atks[1])){coachMark('glow');const f=B.me.board.find(x=>x&&x.ch&&x.c.atks[1]),t0=Date.now();await wait(350);
     await coachBox(`img/t/${f.c.id}.webp`,'Güç doldu!',`<p><b>${f.c.name}</b> parlıyor: gücü doldu ve bu tur <b>güçlü saldırısını</b> (${f.c.atks[1].name}, ${f.c.atks[1].dmg} hasar) yapacak.</p><p>Bir yaratık bir tur saldırmazsa gücü dolar. Gücü dolu kartlar kendi türünün renginde daha parlak yanar.</p><p class="cono">İpucu: Güçlü saldırıyı en çok can kaldıran rakibe saklamak işe yarar.</p>`);if(B&&B.t0)B.t0+=Date.now()-t0}
   unbusy()}
 // meşgulken (animasyon) yapılan son dokunuş kaybolmaz: meşguliyet bitince uygulanır
@@ -2804,6 +2810,7 @@ const curAtk=f=>f.ch&&f.c.atks[1]?f.c.atks[1]:f.c.atks[0];
 const FXL={burn:`vurduğu kart 2 tur ${FXV.burn} hasar alır`,splash:`dalga: diğer rakip kartlara da ${FXV.splash} hasar`,heal:`saldıran ${FXV.heal} can kazanır`,coin:`%50 ihtimalle +${FXV.coin} hasar`,recoil:`saldıran kendine ${FXV.recoil} hasar verir`};
 async function endBattle(win){
   if(B&&B.pz){if(!B.over)pzResult(win);return}
+  if(B&&B.live){liveOver(win);return}
   if(!B||B.done)return;B.done=1;B.tEnd=Date.now();if(B.iv)clearInterval(B.iv);B.busy=true;B.sel=null;B.selH=null;
   const Bk=B,dq0=JSON.stringify(((S.dq||{}).l)||[]);B.log='Sonuç kaydediliyor...';renderBattle();
   // ödüller sunucuda hesaplanır: kupa, altın, seri, sandık, lig, macera, görevler
@@ -2973,7 +2980,7 @@ async function lunge(ae,te,big){if(!ae||!te)return null;const a=ae.getBoundingCl
   if(big){bshake(1.5);await wait(85)}   // hit-stop
   return{hit,back:big?420:360}}
 function lungeBack(el,L){if(!el||!L)return;el.getAnimations().forEach(x=>{try{x.cancel()}catch(e){}});el.animate([{transform:L.hit},{transform:'none'}],{duration:L.back,easing:'cubic-bezier(.2,.7,.3,1)'})}   // yavaş biter
-async function strike(s,ai,ti){
+async function strike(s,ai,ti){if(s==='me')liveTx({t:'at',ai,ti});
   if(!B||B.over)return true;
   const o=s==='me'?'foe':'me',A=B[s].board[ai],D=B[o].board[ti],at=curAtk(A);
   B.log=`${s==='me'?'Sen':'Rakip'}: <b>${A.c.name}</b> → ${D.c.name} · ${at.name}${A.ch&&A.c.atks[1]?' · <b class="b2w">⚡ Güçlü saldırı</b>':''}`;renderBattle();
@@ -3031,6 +3038,7 @@ async function tap(s,i){
   await foeMove();
 }
 async function foeMove(){
+  if(B&&B.live)return liveFoe();
   if(!B||B.over)return;if(B.cb)B.foe.board.forEach(f=>{if(f&&f.c.atks[1])f.ch=true});B.turn='foe';B.busy=true;B.sel=null;B.selH=null;renderBattle();turnBan('foe');
   let lk=null;if(B.skip&&B.skip.foe){B.skip.foe=0;B.skipX=1;
     if(B.foe.board.some(f=>f&&f.c.el==='light')){lk='light';B.log='İrade: rakip sadece Işık yaratığıyla saldırabilir';renderBattle();await wait(900)}
@@ -3272,7 +3280,7 @@ document.addEventListener('pointerdown',e=>{if(e.target.closest('.btn,.tgo,nav b
 // dosyaları telefonda saklayan servis: içeriği değişen bir görsel/ses olursa ASSET_V artırılır
 // SÜRÜM KONTROLÜ: yeni sürüm yayınlanınca APP_V ve version.txt birlikte artırılır.
 // İnternet varken oyun arada bir version.txt'ye bakar; farklıysa üstte 'Yeni sürüm hazır · Yenile' çıkar (savaş sırasında beklenir).
-const APP_V='2026.12.04-1';
+const APP_V='2026.12.04-2';
 function verCheck(){if(window.claude||!navigator.onLine)return;
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=(t||'').trim();if(/^[\w.-]{3,40}$/.test(t)&&t!==APP_V){window.__upd=t;updShow()}}).catch(()=>{})}
 function updShow(){if(!window.__upd||document.getElementById('updb'))return;if(B&&!B.over){window.__updLater=1;return}
@@ -3536,6 +3544,7 @@ async function openClan(view){if(tab!=='clan'||(B&&!B.over))return;const ov=$('#
   if(view==='boss')cbView($('#clboss'));
   if(view==='feed'&&j.feed.some(f=>f.kind==='donate'))dnSeen();
   ov.querySelectorAll('[data-fight]').forEach(b=>b.onclick=()=>friendBattle(b.dataset.fight,b));
+  ov.querySelectorAll('[data-live]').forEach(b=>b.onclick=()=>liveInvite(b.dataset.live));
   const post=async(url,body,msg,v)=>{try{await api(url,{m:'POST',b:body});if(msg)toast(msg)}catch(e){toast(e.message)}openClan(v)};
   ov.querySelectorAll('[data-cja]').forEach(b=>b.onclick=()=>{b.disabled=true;post('/api/clan/accept',{u:b.dataset.cja},b.dataset.cja+' klana katıldı','mem')});
   ov.querySelectorAll('[data-civ]').forEach(b=>b.onclick=()=>{b.disabled=true;post('/api/clan/invite',{u:b.dataset.civ},b.dataset.civ+' davet edildi','mem')});
@@ -3732,7 +3741,7 @@ async function openFriends(view){const ov=$('#ov');ov.className='ov on';view=vie
     const all=[me,...j.friends].sort((x,y)=>((y.stats||{}).tr||0)-((x.stats||{}).tr||0)),nOn=j.friends.filter(f=>f.on).length;
     body=`${j.friends.length?`<p class="onc">${nOn?`<b>●</b> ${nOn} arkadaşın çevrimiçi`:'Şu an çevrimiçi arkadaşın yok'}</p>`:''}<div class="frl">${all.map((f,i)=>{const st=f.stats||{};return `<div class="frr${f.me?' me':''}"><span class="rk">${i+1}</span>${avW(st.av,st.lg,f.on)}
       <div class="nm"><b data-prof="${escH(f.name)}">${escH(f.name)}${f.me?' (sen)':''}</b><small>${onTxt(f)}${f.stats?`🏆 ${st.tr} · Sv ${st.lvl} · ${st.col}/${st.tot} kart`:'Henüz oynamadı'}</small></div>
-      ${f.me?'':`<button class="frx frdm" data-dm="${escH(f.name)}" aria-label="Mesaj">💬${f.unread?`<i>${f.unread}</i>`:''}</button><button class="btn" data-fight="${escH(f.name)}">Savaş</button><button class="frx" data-rm="${escH(f.name)}" aria-label="Arkadaşlıktan çıkar">✕</button>`}</div>`}).join('')}</div>
+      ${f.me?'':`<button class="frx frdm" data-dm="${escH(f.name)}" aria-label="Mesaj">💬${f.unread?`<i>${f.unread}</i>`:''}</button>${f.on?`<button class="btn" data-live="${escH(f.name)}" title="Canlı düello">⚔️ Canlı</button>`:''}<button class="btn" data-fight="${escH(f.name)}">Savaş</button><button class="frx" data-rm="${escH(f.name)}" aria-label="Arkadaşlıktan çıkar">✕</button>`}</div>`}).join('')}</div>
       ${j.friends.length?'':'<p class="frem">Henüz arkadaşın yok. <b>Ekle</b> sekmesinden kullanıcı adıyla istek gönder.</p>'}
       ${j.duels.length?`<p class="frh">Senin destene karşı savaşlar</p>${j.duels.map(d=>`<div class="frd"><b>${escH(d.name)}</b> destenle savaştı ve <span class="${d.win?'w':'l'}">${d.win?'kazandı':'kaybetti'}</span> · ${agoTxt(d.t)}</div>`).join('')}`:''}
       <p class="sionote">Savaş: arkadaşının arena destesini yapay zekâ oynar. Dostluk maçıdır, kupa ve altın değişmez.</p>`}
@@ -3750,6 +3759,7 @@ async function openFriends(view){const ov=$('#ov');ov.className='ov on';view=vie
   if(view==='cards')renderReqs($('#frbox'),()=>openFriends('cards'));
   if(view==='feed'){const bx=$('#frbox');bx.innerHTML='<p class="frem">Yükleniyor...</p>';api('/api/feed').then(r=>{bx.innerHTML='<p class="sionote">Sen ve arkadaşlarının maçları ve kart bağışları.</p>'+feedHTML(r.feed)}).catch(e=>{bx.innerHTML=`<p class="sioerr">${escH(e.message)}</p>`})}
   ov.querySelectorAll('[data-fight]').forEach(b=>b.onclick=()=>friendBattle(b.dataset.fight,b));
+  ov.querySelectorAll('[data-live]').forEach(b=>b.onclick=()=>liveInvite(b.dataset.live));
   ov.querySelectorAll('[data-dm]').forEach(b=>b.onclick=()=>openDM(b.dataset.dm));
   ov.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Emin misin?';return}
     try{await api('/api/friends/remove',{m:'POST',b:{u:b.dataset.rm}});toast('Arkadaşlıktan çıkarıldı')}catch(e){toast(e.message)}openFriends('tbl')});
@@ -4138,6 +4148,104 @@ function towerEnd(){const el=B.tw.el,f=B.tw.f,top=f+1>=MR.TOWER.floors;
   <div class="enr"><span><img src="img/ic/gold.webp" alt="">+${B.g||0}</span>${B.ss?`<span>${gem(el)}+${B.ss}</span>`:''}${B.ks?`<span>${gem(el,'ks')}+${B.ks}</span>`:''}${B.pk?`<span><img src="img/ic/pack.webp" alt="">+${B.pk}</span>`:''}</div>
   ${B.prl&&BY[B.prl]?`<div class="lgup"><b>✦ Parlak kart kazandın!</b><small>${BY[B.prl].name}</small></div>`:''}${B.win&&!B.first&&!B.rep?'<small class="ewhy">Bugünkü tekrar ödüllerin bitti</small>':''}
   ${B.win&&!top?`<button class="btn" id="tnext">Sonraki kat</button>`:`<button class="btn" id="tretry">Tekrar dene</button>`}<button class="btn alt" id="tmap">Kuleye dön</button></div>`}
+
+
+/* ---------- CANLI DÜELLO (1vs1) ----------
+   İki oyuncu aynı savaşı kendi telefonunda oynar: oda (sunucu) iki destenin sunucudaki halini ve ortak bir rastgele tohum verir.
+   Her hamle (kart koyma, destek, saldırı, pas) karşı tarafa gönderilir ve orada aynı fonksiyonlarla "rakip" hamlesi olarak oynanır.
+   Her tur başında iki taraf durum özetini gönderir; farklıysa oda savaşı geçersiz sayar. Kupa/altın değişmez (dostluk düellosu). */
+const LV0={};let LIVE=null;   // LIVE: bağlantı durumu (savaş başlamadan önce de)
+function liveTx(m){if(!B||!B.live||B.live.rx)return;B.live.out++;liveSend({t:'mv',m})}
+function liveSend(o){const L=LIVE;if(L&&L.ws&&L.ws.readyState===1){try{L.ws.send(JSON.stringify(o));return}catch(e){}}if(L&&o.t!=='ping')L.pend.push(o)}
+function liveCanon(){const X=B,me=X.live.you,S2=sd=>{const P=X[sd];return [P.lives,P.board.map(f=>f?f.c.id+':'+Math.max(0,Math.round(f.hp))+':'+(f.ch?1:0):'-').join(','),P.hand.length,P.deck.length].join('|')};
+  const a=me==='a'?'me':'foe',b=me==='a'?'foe':'me';return S2(a)+'#'+S2(b)}
+function liveHash(){if(!B||!B.live)return;B.live.n++;liveSend({t:'h',n:B.live.n,h:liveCanon()})}
+function liveNext(){const L=B&&B.live;if(!L)return Promise.resolve(null);if(L.q.length)return Promise.resolve(L.q.shift());return new Promise(r=>{L.wake=r})}
+async function liveFoe(){
+  if(!B||B.over)return;B.turn='foe';B.busy=true;B.sel=null;B.selH=null;renderBattle();turnBan('foe');liveHash();
+  let lk=null;if(B.skip&&B.skip.foe){B.skip.foe=0;B.skipX=1;
+    if(B.foe.board.some(f=>f&&f.c.el==='light'))lk='light';else{B.log='İrade: rakip bu turu oynayamadı';renderBattle();await wait(1100);if(B&&!B.over)await meTurn(false);return}}
+  else B.skipX=0;
+  if(B.live.first){B.live.first=0;B.justCharged=chargeStep(B,'foe')}else if(await beginTurn('foe'))return;
+  if(!B||B.over)return;rescue(B,'foe');B.log=`${escH(B.fr.name)} düşünüyor…`;renderBattle();
+  for(;;){const e=await liveNext();if(!B||B.over||!e)return;const m=e.m;B.live.rx=1;
+    try{if(m.t==='pl'){if(B.foe.hand[m.j]&&!B.foe.board[m.i])await placeAnim('foe',m.j,m.i)}
+      else if(m.t==='sp'){if(B.foe.hand[m.j])await supAnim('foe',m.j,m.i,m.r)}
+      else if(m.t==='at'){B.live.rx=0;if(await strike('foe',m.ai,m.ti))return;break}
+      else if(m.t==='ps'){B.log=`${escH(B.fr.name)} pas geçti`;renderBattle();await wait(500);break}}
+    finally{if(B&&B.live)B.live.rx=0}
+    if(!B||B.over)return;renderBattle()}
+  if(!B||B.over)return;await meTurn(false)}
+function liveOver(win){if(!B||B.done)return;B.done=1;B.over=true;B.win=!!win;B.tEnd=Date.now();if(B.iv)clearInterval(B.iv);B.busy=true;
+  B.live.res=null;liveSend({t:'over',w:win?B.live.you:(B.live.you==='a'?'b':'a')});renderBattle();setTimeout(()=>{if(win){SFX.win();vConfetti()}else SFX.lose()},250)}
+function liveResign(){if(!B||!B.live||B.over)return;liveSend({t:'quit'});B.why='Pes ettin';liveOver(false)}
+function liveEndBox(){const L=B.live,r=L.res,nm=escH(B.fr.name);
+  const t=r==='x'?'Düello geçersiz':B.win?'Zafer!':'Yenilgi',why=r==='x'?'İki telefondaki savaş birbirinden farklılaştı ya da iki taraf da ayrıldı; sonuç sayılmadı.':r?(B.win?`${nm} karşısında kazandın`:`${nm} kazandı`)+(B.why?` · ${B.why}`:''):'Sonuç onaylanıyor…';
+  return `<div class="endb ${B.win&&r!=='x'?'w':'l'}"><div class="ent">${t}</div><small class="ewhy">${why}</small><small class="ewhy">Canlı düello · kupa ve altın değişmez</small>
+   <button class="btn" id="lvagain">${nm} ile tekrar</button><button class="btn alt" id="lvexit">Çık</button></div>`}
+function liveClose(){const L=LIVE;LIVE=null;RNG=null;if(L){L.closing=1;clearInterval(L.pingT);clearTimeout(L.rT);try{L.ws&&L.ws.close()}catch(e){}}}
+function liveMsg(L,m){
+  if(m.t==='wait'){liveWaitUI(L,`${escH(L.opp)} bekleniyor…`);return}
+  if(m.t==='start'){if(B&&B.live&&B.live.seed===m.seed){if(B.live.off){B.live.off=0;renderBattle()}if(m.done)liveFinal(m.done);liveSend({t:'re',s:B.live.lastS});return}liveStart(L,m);return}
+  if(!B||!B.live)return;
+  if(m.t==='mv'){if(m.s<=B.live.lastS)return;B.live.lastS=m.s;const L2=B.live;if(L2.wake){const w=L2.wake;L2.wake=null;w({s:m.s,m:m.m})}else L2.q.push({s:m.s,m:m.m});return}
+  if(m.t==='opp_off'){B.live.off=1;if(!B.busy||B.turn==='foe')renderBattle();return}
+  if(m.t==='opp_on'){B.live.off=0;renderBattle();return}
+  if(m.t==='final'){liveFinal(m.w)}}
+function liveFinal(w){if(!B||!B.live)return;const L=B.live;L.res=w;
+  if(!B.over){B.over=true;B.done=1;B.win=w===L.you;B.why=w==='x'?'':(w===L.you?'Rakip ayrıldı ya da pes etti':'');if(B.iv)clearInterval(B.iv);
+    if(L.wake){const f=L.wake;L.wake=null;f(null)}setTimeout(()=>{if(B&&B.win){SFX.win();vConfetti()}},250)}
+  renderBattle();clearInterval(LIVE&&LIVE.pingT)}
+function liveConnect(id,opp){liveClose();const a=accGet();
+  const L=LIVE={id,opp,pend:[],tries:0,ws:null};liveWaitUI(L,'Bağlanılıyor…');
+  const open=()=>{if(LIVE!==L)return;const ws=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/api/duel/ws?id=${encodeURIComponent(id)}&tok=${encodeURIComponent(a.tok)}`);L.ws=ws;
+    ws.onopen=()=>{L.tries=0;const P=L.pend.splice(0);P.forEach(o=>liveSend(o))};
+    ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.t!=='pong')liveMsg(L,m)};
+    ws.onclose=ev=>{if(LIVE!==L||L.closing)return;if(B&&B.live&&B.live.res)return;
+      if(++L.tries>20){toast('Düello bağlantısı kurulamadı');if(!B)liveCancelUI();return}L.rT=setTimeout(open,Math.min(4000,600*L.tries))}};
+  L.pingT=setInterval(()=>liveSend({t:'ping'}),20000);open()}
+function liveWaitUI(L,txt){if(B&&B.live)return;const ov=$('#ov');ov.className='ov on';
+  ov.innerHTML=`<div class="fp setp"><div class="sth"><b>⚔️ Canlı düello</b></div><p class="sionote">${txt}</p><p class="sionote">Rakip: <b>${escH(L.opp||'')}</b></p><button class="btn alt" id="lvx">Vazgeç</button></div>`;
+  $('#lvx').onclick=()=>{liveClose();liveCancelUI()}}
+function liveCancelUI(){const ov=$('#ov');ov.className='ov';ov.innerHTML='';if(!B)render()}
+function liveStart(L,m){const ov=$('#ov');ov.className='ov';ov.innerHTML='';
+  if(B&&B.iv)clearInterval(B.iv);RNG=mulberry32(m.seed);
+  const mkD=P=>{const d=frDeck(P.deck||[],P.lv||{});return d.length?d:[{t:'c',c:BY[1]}]};
+  const dA=mkD(m.a),dB=mkD(m.b),you=m.you,mine=you==='a'?dA:dB,theirs=you==='a'?dB:dA,opp=you==='a'?m.b:m.a;
+  B={me:side(mine),foe:side(theirs),fld:null,turn:'me',sel:null,selH:null,supUsed:false,busy:true,auto:false,lastAct:Date.now(),over:false,win:null,mis:0,st:null,dmg:{me:0,foe:0},
+    log:`<b>${escH(opp.name)}</b> ile canlı düello`,fr:{name:opp.name},bsT:Date.now(),stats:{hit:{},weak:0,ko:0},
+    live:{you,seed:m.seed,first:m.first!==you?1:0,q:[],wake:null,lastS:0,n:0,out:0,rx:0,off:0,res:null}};
+  const ord=you==='a'?['me','foe']:['foe','me'];
+  ord.forEach(sd=>drawStart(B[sd]));for(const sd of ord)for(let x;(x=bestFill(B,sd));)placeX(B,sd,x.j,x.i);
+  if(m.done){B.over=true;B.live.res=m.done}
+  tab='arena';document.body.classList.add('inb');renderBattle();scrollTo(0,0);fx2Load();
+  setTimeout(()=>{if(!B||!B.live||B.over)return;B.t0=Date.now();B.iv=setInterval(clockTick,250);
+    if(m.first===you){toast('Sen başlıyorsun');meTurn(true)}else{toast(`${opp.name} başlıyor`);liveFoe()}},1300)}
+// davet gönderme / alma
+async function liveInvite(name){if(B){toast('Önce savaşı bitir');return}
+  try{await cloudPush(true)}catch(e){}
+  let j;try{j=await api('/api/duel/invite',{m:'POST',b:{name}})}catch(e){toast(e.message);return}
+  const id=j.id,t0=Date.now();const L={opp:name};let stop=0;
+  const ov=$('#ov');ov.className='ov on';
+  const draw=()=>{const left=Math.max(0,90-Math.round((Date.now()-t0)/1000));ov.innerHTML=`<div class="fp setp"><div class="sth"><b>⚔️ Canlı düello</b></div><p class="sionote"><b>${escH(name)}</b> davetini bekliyor… ${left} sn</p><p class="sionote">Kendi arena desten kullanılır. Ezeli kartlar düelloda yok. Kupa ve altın değişmez.</p><button class="btn alt" id="lvx">İptal</button></div>`;
+    $('#lvx').onclick=()=>{stop=1;api('/api/duel/cancel',{m:'POST',b:{id}}).catch(()=>{});liveCancelUI()}};
+  draw();
+  while(!stop){await wait(2000);if(stop)return;if(Date.now()-t0>92e3){stop=1;toast(`${name} daveti yanıtlamadı`);liveCancelUI();return}
+    draw();let r;try{r=await api('/api/duel/inbox')}catch(e){continue}const o=r.out;
+    if(o&&o.id===id){if(o.status==='acc'||o.status==='live'){stop=1;liveConnect(id,name);return}if(o.status==='dec'){stop=1;toast(`${name} daveti reddetti`);liveCancelUI();return}}}}
+const LIVE_SEEN=new Set();
+// gelen davet: açık başka bir pencere olsa bile ayrı bir kutu olarak üstte çıkar (savaş sırasında çıkmaz)
+async function livePoll(){if(!cloudOn()||document.visibilityState==='hidden'||B||LIVE||document.querySelector('.lvinv'))return;
+  let r;try{r=await api('/api/duel/inbox')}catch(e){return}const d=(r.inc||[]).find(x=>!LIVE_SEEN.has(x.id));if(!d||B||LIVE)return;LIVE_SEEN.add(d.id);
+  try{SFX.chest()}catch(e){}
+  const box=document.createElement('div');box.className='lvinv';
+  box.innerHTML=`<div class="fp setp"><div class="sth"><b>⚔️ Düello daveti</b></div><p class="sionote"><b>${escH(d.name)}</b> seni canlı düelloya çağırıyor!</p><p class="sionote">Kendi arena desten kullanılır. Kupa ve altın değişmez.</p>
+    <button class="btn" id="lvok">Kabul et</button><button class="btn alt" id="lvno">Reddet</button></div>`;
+  document.body.appendChild(box);const t=setTimeout(()=>box.remove(),85e3);
+  box.querySelector('#lvno').onclick=()=>{clearTimeout(t);box.remove();api('/api/duel/answer',{m:'POST',b:{id:d.id,ok:false}}).catch(()=>{})};
+  box.querySelector('#lvok').onclick=async()=>{clearTimeout(t);box.remove();if(B){toast('Önce savaşı bitir');return}try{await cloudPush(true)}catch(e){}
+    try{await api('/api/duel/answer',{m:'POST',b:{id:d.id,ok:true}})}catch(e){toast(e.message);return}liveConnect(d.id,d.name)}}
+setInterval(livePoll,5000);
 
 /* ---------- KÂBUS MODU (ekranlar) ---------- */
 const nmV=j=>(S.nm||{})[j]||0,starH=(v,cls='')=>`<span class="nmst ${cls}">${[1,2,4].map(b=>`<i class="${v&b?'on':''}">★</i>`).join('')}</span>`;

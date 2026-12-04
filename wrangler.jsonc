@@ -12,5 +12,8 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "mythbeast-db", "database_id": "bafb9fe6-ab5f-453d-a1a9-1235143bb311" }
   ],
-  "vars": { "OWNER": "MinasXgod" }
+  "vars": { "OWNER": "MinasXgod" },
+  // canlı düello odaları (1vs1): her düello kendi Durable Object'inde (ücretsiz planda SQLite tabanlı)
+  "durable_objects": { "bindings": [ { "name": "DUEL", "class_name": "DuelRoom" } ] },
+  "migrations": [ { "tag": "v1-duel", "new_sqlite_classes": ["DuelRoom"] } ]
 }
